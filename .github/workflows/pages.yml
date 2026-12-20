@@ -1,10 +1,12 @@
 name: Pages
 
-# Builds the docs site and publishes it. The site is generated from docs/*.md at build
-# time, so a documentation change cannot leave a stale page behind.
+# Builds the docs site and publishes it to the gh-pages branch, which Pages serves.
 #
-# Needs Pages enabled for the repository with GitHub Actions as the source
-# (Settings -> Pages -> Build and deployment -> Source: GitHub Actions).
+# Plain git rather than the Pages actions on purpose: actions/upload-pages-artifact uses
+# actions/upload-artifact by tag internally, and this repository requires every action to
+# be pinned to a full commit SHA, so the action is refused before it runs.
+#
+# Needs Pages enabled with "Deploy from a branch" -> gh-pages -> / (root).
 
 on:
   push:
@@ -16,17 +18,15 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build the site
+  publish:
+    name: Build and publish
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -42,18 +42,17 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
-      - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
-      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        with:
-          path: website/dist
 
-  deploy:
-    name: Publish
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - name: Publish dist to gh-pages
+        working-directory: website/dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # .nojekyll so Pages serves the files as they are, including ones starting with _
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "docs: publish site from ${GITHUB_SHA:0:7}"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
