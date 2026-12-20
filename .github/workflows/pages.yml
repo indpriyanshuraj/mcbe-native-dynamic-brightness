@@ -50,7 +50,8 @@ jobs:
         run: |
           # .nojekyll so Pages serves the files as they are, including ones starting with _
           touch .nojekyll
-          git init -q -b gh-pages
+          # This repository uses SHA-256 object format, so the scratch repo must too
+          git init --object-format=sha256 -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
