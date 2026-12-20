@@ -1,0 +1,4 @@
+# Every path is owned by the maintainer. Sub-entries are unnecessary: * covers
+# the whole tree, and CODEOWNERS already applies to nested paths.
+
+* 243560345+indpriyanshuraj@users.noreply.github.com

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup help and general questions
+    url: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/discussions
+    about: Ask here instead of opening an issue. Usage questions, configuration help and "is this normal".
+  - name: Report a security vulnerability
+    url: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/security/advisories/new
+    about: Private report. Please do not open a public issue for a security problem.
+  - name: Bug in the launcher or the mod menu
+    url: https://github.com/LiteLDev/preloader-android/issues
+    about: The mod menu, overlay and install flow belong to the launcher, not to this mod.

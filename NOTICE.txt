@@ -1,0 +1,26 @@
+mcbe-native-dynamic-brightness
+Copyright 2026 Priyanshu Raj
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE),
+except for the portions derived from BedrockTools, which remain under the MIT
+licence and are reproduced in LICENSES/MIT.txt.
+
+    BedrockTools - https://github.com/QYCottage/BedrockTools
+    Copyright (c) 2026 RadiantByte
+    MIT licence
+
+Those derived portions are the signature table, the SDK accessors and the
+module conventions that were originally written there. Apache-2.0 permits
+including MIT-licensed code provided the MIT notice is retained, which
+LICENSES/MIT.txt does.
+
+Third-party components linked at build time keep their own licences:
+
+    preloader (LiteLDev)   - MIT   https://github.com/LiteLDev/preloader-android
+    nlohmann/json          - MIT   https://github.com/nlohmann/json
+    fmt                    - MIT   https://github.com/fmtlib/fmt
+    glm                    - MIT   https://github.com/g-truc/glm
+    entt                   - MIT   https://github.com/skypjack/entt
+
+No Minecraft code is redistributed here. This project patches the game at
+runtime on the user's own device and ships no game assets.
