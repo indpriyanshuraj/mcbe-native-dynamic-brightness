@@ -1,0 +1,7 @@
+id = "BlockSourceGetDimensionId"
+kind = "function"
+versions = ["1.26.70", "1.26.71"]
+pattern = "? ? ? F9 ? ? ? F9 ? ? ? F9 20 00 1F D6 ? ? ? F9 C0 03 5F D6 ? ? ? A9 ? ? ? F9 ? ? ? A9 FD 03 00 91"
+anchor = 0
+verified_on = "BedrockTools 80e0a57"
+notes = "Returns the dimension id for a BlockSource. Absent before 1.26.70, which is why per-dimension brightness needs that build or newer."

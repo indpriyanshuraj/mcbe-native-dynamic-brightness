@@ -1,0 +1,11 @@
+id = "NormalTick"
+kind = "function"
+versions = ["1.26.40", "1.26.44", "1.26.45", "1.26.50", "1.26.51", "1.26.52", "1.26.60", "1.26.70", "1.26.71"]
+pattern = "? ? ? FC ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? A9 ? ? ? 91 ? ? ? D1 54 D0 3B D5 F3 03 00 AA ? ? ? F9 ? ? ? F8 ? ? ? 39"
+anchor = 0
+verified_on = "BedrockTools 80e0a57"
+notes = "Actor tick. The argument is the actor, so this is where the player's dimension and level are read."
+
+[overrides."1.26.40"]
+pattern = "E8 0F 19 FC FD 7B 01 A9 FC 6F 02 A9 FA 67 03 A9 F8 5F 04 A9 F6 57 05 A9 F4 4F 06 A9 FD 43 00 91 FF C3 09 D1 54 D0 3B D5 F3 03 00 AA 88 16 40 F9 A8 03 1E F8 08 C0 78 39 ? ? ? ? 68 92 4C B9"
+anchor = 0

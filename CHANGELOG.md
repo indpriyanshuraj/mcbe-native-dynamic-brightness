@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Releases are cut from `main`. Each release section is generated from the
+`Unreleased` block below, so entries belong under the heading that matches the
+change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
+
+## [Unreleased]
+
+## [0.1.0-rc1] - 2026-12-20
+
+First release. Everything below is new, because nothing came before it.
+
+Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
+
+### Added
+
+- Brightness per dimension: Overworld, Nether, End, Custom and Unknown, each a light level
+  from 2 to 15. 15 matches the game's own brightness, 2 is the dimmest value that is not
+  darker than vanilla, and anything below 2 leaves the game untouched.
+- Unknown is separate from Custom on purpose: one is a dimension this mod does not
+  recognise, the other is the game failing to answer at all, which happens on builds where
+  the dimension signature is missing.
+- Adaptive brightness: follows the in-game clock, fades over 0 to 50 seconds, with a
+  separate night brightness and per-dimension chips for where the clock is followed.
+- Nine supported game builds, 1.26.40 through 1.26.71, with the patterns read from the
+  BedrockTools commits that added support for each. Five distinct pattern sets, because
+  Fullbright changed twice, Time changed twice and NormalTick once.
+- A signature a build does not have is not required on that build: before 1.26.70 there is
+  no `BlockSourceGetDimensionId`, and brightness still applies from the Unknown value.
+- Build identification with a reported confidence and source (`exact`, `inferred`,
+  `ambiguous`, `partial`) and a deduplicated pattern catalogue, so a build is never
+  claimed without saying how sure the mod is.
+- Optional mod menu for launchers that provide one, including a diagnostics row showing
+  which signatures resolved and how the build was identified.
+- A bare `.so` build with no menu dependency, for launchers that load a library directly.
+- `config.json`, written on first run, so settings can be edited by hand. Settings are
+  clamped on every path and a malformed value is refused rather than written.
+- Safety rails: every resolved address is re-read against its pattern before use, the
+  light getter's stub is checked before the first write, pointer reads refuse an
+  unaligned offset, the dimension id is accepted only in 0..64 and the day tick only in
+  0..24000. A wrong address or a missing signature degrades one feature and logs which.
+- Host tests for the brightness arithmetic and for every settings path, run in CI.
+- `docs/` covering install, settings and troubleshooting for people using the mod.
+- Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
+  changelog.
+
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc1...develop
+[0.1.0-rc1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc1

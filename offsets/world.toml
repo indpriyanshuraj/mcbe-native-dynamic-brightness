@@ -1,0 +1,22 @@
+# Only the offsets this mod reads. Nothing else from the game SDK is vendored.
+
+[[offset]]
+namespace = "Actor"
+name = "mDimension"
+value = 480          # 0x1E0
+type = "pointer"
+notes = "Actor -> Dimension. Also used by freelook and weatherchanger upstream."
+
+[[offset]]
+namespace = "Actor"
+name = "mLevel"
+value = 496          # 0x1F0
+type = "pointer"
+notes = "Actor -> Level, the argument the day tick function expects."
+
+[[offset]]
+namespace = "Dimension"
+name = "mBlockSource"
+value = 208          # 0xD0
+type = "pointer"
+notes = "Dimension -> BlockSource, the argument for BlockSourceGetDimensionId."

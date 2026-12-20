@@ -1,0 +1,133 @@
+name: Project
+
+# Mirrors issues and pull requests onto the project board, and fills the fields that can be
+# derived from the event and the labels, so a card arrives with its area, priority and
+# target already set instead of waiting for someone to triage it by hand.
+#
+# Needs a classic token with the `project` and `repo` scopes in PROJECT_TOKEN, and the
+# variables PROJECT_NUMBER and PROJECT_OWNER. Without them it logs a notice and exits, so
+# a fork or a fresh clone does not get a red check on every push.
+
+on:
+  issues:
+    types: [opened, labeled, unlabeled, closed, reopened]
+  pull_request:
+    types: [opened, labeled, unlabeled, ready_for_review, closed, reopened]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  track:
+    name: Update the board
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for a project token
+        id: gate
+        env:
+          TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          NUMBER: ${{ vars.PROJECT_NUMBER }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$NUMBER" ]; then
+            echo "::notice::PROJECT_TOKEN or PROJECT_NUMBER is not set, skipping the board"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          PROJECT_OWNER: ${{ vars.PROJECT_OWNER }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
+        with:
+          github-token: ${{ secrets.PROJECT_TOKEN }}
+          script: |
+            const owner = process.env.PROJECT_OWNER || context.repo.owner;
+            const number = Number(process.env.PROJECT_NUMBER);
+            const isPull = Boolean(context.payload.pull_request);
+            const node = isPull ? context.payload.pull_request : context.payload.issue;
+            if (!node) return;
+
+            const action = context.payload.action;
+            const labels = (node.labels || []).map((l) => (l.name || '').toLowerCase());
+
+            // Status comes from the event, not from anything stored.
+            let status = 'Todo';
+            if (isPull) status = action === 'closed' ? 'Done' : 'In review';
+            else if (action === 'closed') status = 'Done';
+            else if (action === 'reopened') status = 'Todo';
+
+            // Fields come from labels, so the issue form decides where a card lands.
+            const areas = { bug: 'Core', enhancement: 'Module', accessibility: 'Module',
+                            config: 'Config', dependencies: 'Build', ci: 'Build',
+                            documentation: 'Docs' };
+            const priorities = { 'priority:high': 'P0', 'priority:medium': 'P2',
+                                 'priority:low': 'P3' };
+            const area = labels.map((l) => areas[l]).find(Boolean);
+            const priority = labels.map((l) => priorities[l]).find(Boolean);
+            const target = (labels.map((l) => l.match(/^game:([0-9.]+)$/)).find(Boolean) || [])[1];
+
+            const projectQuery = `
+              query ($owner: String!, $number: Int!) {
+                user(login: $owner) { projectV2(number: $number) { id } }
+              }`;
+            const found = await github.graphql(projectQuery, { owner, number });
+            const projectId = found.user?.projectV2?.id;
+            if (!projectId) {
+              core.warning(`project ${number} not found for ${owner}`);
+              return;
+            }
+
+            const addMutation = `
+              mutation ($project: ID!, $content: ID!) {
+                addProjectV2ItemById(input: {projectId: $project, contentId: $content}) {
+                  item { id }
+                }
+              }`;
+            const added = await github.graphql(addMutation, { project: projectId, content: node.node_id });
+            const itemId = added.addProjectV2ItemById.item.id;
+
+            const fieldQuery = `
+              query ($project: ID!) {
+                node(id: $project) {
+                  ... on ProjectV2 {
+                    fields(first: 50) {
+                      nodes {
+                        ... on ProjectV2SingleSelectField { id name options { id name } }
+                        ... on ProjectV2FieldCommon { id name }
+                      }
+                    }
+                  }
+                }
+              }`;
+            const fields = (await github.graphql(fieldQuery, { project: projectId })).node.fields.nodes;
+
+            const setValue = async (fieldName, value) => {
+              if (!value) return;
+              const field = fields.find((f) => f.name === fieldName && f.options);
+              if (!field) { core.info(`no single-select field "${fieldName}"`); return; }
+              const option = field.options.find((o) => o.name === value);
+              if (!option) { core.info(`"${fieldName}" has no option "${value}"`); return; }
+              const mutation = `
+                mutation ($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+                  updateProjectV2ItemFieldValue(input: {
+                    projectId: $project, itemId: $item, fieldId: $field,
+                    value: {singleSelectOptionId: $option}
+                  }) { projectV2Item { id } }
+                }`;
+              await github.graphql(mutation, {
+                project: projectId, item: itemId, field: field.id, option: option.id,
+              });
+            };
+
+            await setValue('Status', status);
+            await setValue('Area', area);
+            await setValue('Priority', priority);
+            await setValue('Target', target);
+
+            core.info(`${isPull ? 'pull request' : 'issue'} #${node.number}: ${status}` +
+                      `${area ? ` · ${area}` : ''}${priority ? ` · ${priority}` : ''}` +
+                      `${target ? ` · ${target}` : ''}`);

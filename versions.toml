@@ -1,0 +1,20 @@
+# Builds this project supports, newest first.
+#
+# Every entry is read from the BedrockTools commit that added support for it, and the
+# patterns in signatures/ come from that same commit.
+#
+#   1.26.71  80e0a57      1.26.70  6994a1f      1.26.60  3de9a7d
+#   1.26.52  6793c48      1.26.51  2d45c1c      1.26.50  b0abf3b
+#   1.26.45  1edef14      1.26.44  9ec5562      1.26.40  1d06f9b
+#
+# Nine builds, five distinct pattern sets: 1.26.40, 1.26.44-1.26.52, 1.26.60, 1.26.70
+# and 1.26.71. Fullbright changed twice, Time changed twice, NormalTick once.
+#
+# BlockSourceGetDimensionId first appears at 1.26.70. On older builds brightness still
+# applies from the Custom value; the module just cannot tell dimensions apart.
+#
+# None of this has been confirmed on a device. The provenance is BedrockTools' own
+# verification, and the first device run is what turns it into ours.
+
+supported = ["1.26.71", "1.26.70", "1.26.60", "1.26.52", "1.26.51", "1.26.50", "1.26.45", "1.26.44", "1.26.40"]
+minimum = "1.26.40"

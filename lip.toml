@@ -1,0 +1,17 @@
+format = 4
+id = "github.com/indpriyanshuraj/mcbe-native-dynamic-brightness"
+version = "0.1.0-rc1"
+
+[info]
+name = "Dynamic Brightness"
+description = "Per-dimension brightness and an adaptive mode that follows the in-game clock."
+tags = ["visual", "brightness", "accessibility"]
+logo = "https://raw.githubusercontent.com/indpriyanshuraj/mcbe-native-dynamic-brightness/refs/heads/main/assets/icon.png"
+
+[[variants.""]]
+side = "client"
+platform = "android-arm64"
+
+[[variants."".assets]]
+type = "mcmod"
+urls = ["https://{{id}}/releases/download/v{{version}}/DynamicBrightness.mcmod"]
