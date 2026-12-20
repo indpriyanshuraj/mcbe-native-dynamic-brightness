@@ -11,6 +11,17 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc2] - 2026-12-20
+
+### Added
+
+- The package ships a default `config.json`, so settings can be edited before the first
+  launch instead of only after. The defaults are read out of the C++ header when the
+  package is built, so the shipped file cannot disagree with what the mod would write.
+- The docs are published as a site, built with Vite from `docs/` at build time.
+- Actions are on their current releases: checkout v7.0.1, upload-artifact v7.0.2,
+  setup-node v7.2.0, setup-xmake v1, setup-ndk v1.6.0, github-script v9.0.0.
+
 ## [0.1.0-rc1] - 2026-12-20
 
 First release. Everything below is new, because nothing came before it.
@@ -49,5 +60,6 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc1...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc2...develop
+[0.1.0-rc2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc2
 [0.1.0-rc1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc1

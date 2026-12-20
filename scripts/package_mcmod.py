@@ -27,6 +27,38 @@ def colour(text: str, code: str, enabled: bool) -> str:
     return f"{code}{text}{RESET}" if enabled else text
 
 
+def default_config(root: Path) -> str:
+    """The default settings, read out of the C++ header.
+
+    The struct in include/dynbright/settings.hpp is the only place the defaults are
+    written. Parsing it here means a package cannot ship a config file that disagrees with
+    what the mod would write on first run.
+    """
+    header = (root / "include/dynbright/settings.hpp").read_text()
+    body = header[header.index("struct Settings {") : header.index("};", header.index("struct Settings {"))]
+    values: dict[str, object] = {}
+    for kind, name, literal in re.findall(
+        r"\b(float|bool|int)\s+(\w+)\s*=\s*([^;]+);", body
+    ):
+        if kind == "float":
+            values[name] = float(literal.rstrip("f"))
+        elif kind == "int":
+            values[name] = int(literal)
+        else:
+            values[name] = literal.strip() == "true"
+    if len(values) < 10:
+        raise SystemExit("could not read the settings defaults out of settings.hpp")
+    # Same order the module writes, so a diff between the shipped file and a written one
+    # is empty rather than a reordering.
+    ordered = {key: values[key] for key in (
+        "brightOverworld", "brightNether", "brightEnd", "brightCustom", "brightUnknown",
+        "adaptive", "nightStrength", "fadeSeconds",
+        "dimOverworld", "dimNether", "dimEnd", "dimCustom", "dimUnknown",
+    )}
+    ordered = {"schema": 1, **ordered}
+    return json.dumps(ordered, indent=2) + "\n"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--so", required=True, type=Path)
@@ -76,8 +108,12 @@ def main() -> int:
         bundle.write(args.so, args.so.name)
         if args.icon and args.icon.is_file():
             bundle.write(args.icon, "icon.png")
+        # Shipped so a user can edit settings before the first launch; the mod rewrites it
+        # on first run if it is missing or unreadable.
+        bundle.writestr("config.json", default_config(root))
 
     print(colour(f"packaged {archive.name}", CYAN, use_colour))
+    print(f"  files     manifest.json, {args.so.name}, config.json" + (", icon.png" if "icon" in manifest else ""))
     print(f"  version   {manifest['version']}")
     print(f"  minecraft {', '.join(versions['supported'])}")
     print(f"  sha256    {digest}")
