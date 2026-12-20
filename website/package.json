@@ -1,0 +1,15 @@
+{
+  "name": "dynamic-brightness-docs",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/gen-pages.mjs && vite",
+    "build": "node scripts/gen-pages.mjs && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "marked": "^12.0.2",
+    "vite": "^5.4.0"
+  }
+}
