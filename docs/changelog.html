@@ -24,7 +24,41 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>Releases are cut from <code>main</code>. Each release section is generated from the
 <code>Unreleased</code> block below, so entries belong under the heading that matches the
 change: <code>Added</code>, <code>Changed</code>, <code>Deprecated</code>, <code>Removed</code>, <code>Fixed</code>, <code>Security</code>.</p>
-<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc4...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc6...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc6">0.1.0-rc6</a> - 2026-12-21</h2>
+<h3>Added</h3>
+<ul>
+<li>One summary line in the log, starting with <code>[dynbright]</code>, carrying the detected build, the
+confidence, the source, the signature count and the two addresses a report needs. It is a
+single line to copy instead of five.</li>
+<li>The troubleshooting page explains that the mod logs through Android&#39;s own logging, and
+gives the filter to use.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>Logging goes through the preloader&#39;s logger throughout, which writes with
+<code>__android_log_print</code>, so every line lands in logcat under the mod&#39;s name. Nothing writes
+to stdout.</li>
+</ul>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc5">0.1.0-rc5</a> - 2026-12-21</h2>
+<h3>Added</h3>
+<ul>
+<li>The mod registers two modules instead of one. &quot;Dynamic Brightness Settings&quot; holds the
+brightness sliders, adaptive options and diagnostics; &quot;Dynamic Brightness Toggle&quot; is the
+on/off switch. The launcher can flip a module without a restart, so the switch now works
+from the overlay without disturbing the settings list.</li>
+<li>An overlay button, bound to the toggle module: one tap turns the brightness change on or
+off. It acts on the module&#39;s state rather than on the button&#39;s own value, so a tap always
+does something even when the two start out of step.</li>
+<li>Both modules drive the same state and mirror changes into each other, so their switches
+cannot disagree.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The module id changed from <code>dynbright.brightness</code> to <code>dynbright.settings</code> and
+<code>dynbright.toggle</code>. A launcher stores enabled state per module id, so any saved on/off
+state from an earlier build does not carry over; both modules default to enabled.</li>
+</ul>
 <h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc4">0.1.0-rc4</a> - 2026-12-21</h2>
 <h3>Fixed</h3>
 <ul>

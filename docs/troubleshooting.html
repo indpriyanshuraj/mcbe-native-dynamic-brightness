@@ -28,6 +28,17 @@ original code back. Lower it to 8 and look again.</li>
 on their own.</li>
 </ol>
 <h2>Reading the log</h2>
+<p>The mod logs through Android&#39;s own logging, so it shows up wherever you read logcat —
+<code>adb logcat</code>, or the log viewer your launcher provides. Everything is tagged with the mod&#39;s
+name, so one filter is enough:</p>
+<pre><code>adb logcat | grep DynamicBrightness
+</code></pre>
+<p>The line worth copying is the one that starts with <code>[dynbright]</code>:</p>
+<pre><code>[dynbright] build=1.26.71 confidence=inferred source=signature-set signatures=4/4 light=0x... tick=0x...
+</code></pre>
+<p>That single line carries the build the mod detected, how sure it is, and whether all four
+signatures resolved. It is the first thing to include in a bug report.</p>
+<p>The lines around it say more:</p>
 <p>The first line names the version and the settings:</p>
 <pre><code>Dynamic Brightness 0.1.0-rc1 for Minecraft 1.26.71, ... loaded: Overworld 15.0, adaptive off
 </code></pre>
