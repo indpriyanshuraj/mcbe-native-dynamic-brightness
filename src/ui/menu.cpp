@@ -16,14 +16,44 @@ namespace dynbright::ui {
 
 namespace {
 
-// Two modules, not one. The launcher can flip a module on and off without a restart, so
-// the on/off switch gets its own module and the settings keep theirs: a user can turn the
-// mod off from the overlay without the settings list disappearing with it.
+// The launcher can flip a module without a restart, so the on/off switch gets its own
+// module: turning the mod off should not take the settings list with it.
 constexpr const char* kSettingsId = "dynbright.settings";
 constexpr const char* kToggleId = "dynbright.toggle";
+constexpr const char* kButtonId = "dynbright.overlay";
 
-// Both modules drive the same state, so each mirrors a change into the other. Without this
-// the two switches would disagree the moment either one was used.
+// Sun, lit and unlit. Two states of one icon rather than two different pictures.
+const char* sunOnSvg = R"svg(<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#FFD75E">
+        <rect x="29" y="1" width="6" height="11"/>
+        <rect x="29" y="52" width="6" height="11"/>
+        <rect x="1" y="29" width="11" height="6"/>
+        <rect x="52" y="29" width="11" height="6"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(45 32 32)"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(135 32 32)"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(225 32 32)"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(315 32 32)"/>
+    </g>
+    <circle cx="32" cy="32" r="14" fill="#FFD75E" stroke="#373737" stroke-width="2"/>
+    <path fill="#373737" d="M27,24 H37 V27 H30 V31 H35 V34 H30 V40 H27 Z"/>
+</svg>)svg";
+
+const char* sunOffSvg = R"svg(<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <g fill="#8B8B8B">
+        <rect x="29" y="1" width="6" height="11"/>
+        <rect x="29" y="52" width="6" height="11"/>
+        <rect x="1" y="29" width="11" height="6"/>
+        <rect x="52" y="29" width="11" height="6"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(45 32 32)"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(135 32 32)"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(225 32 32)"/>
+        <rect x="29" y="1" width="6" height="11" transform="rotate(315 32 32)"/>
+    </g>
+    <circle cx="32" cy="32" r="14" fill="#8B8B8B" stroke="#373737" stroke-width="2"/>
+    <path fill="#373737" d="M27,24 H37 V27 H30 V31 H35 V34 H30 V40 H27 Z"/>
+</svg>)svg";
+
+// Both modules drive the same state, so each mirrors a change into the other.
 bool g_syncing = false;
 
 void applyEnabled(bool enabled, const char* from) {
@@ -53,74 +83,115 @@ std::string flag(const char* key) {
     return dynbright::host::settingsFlag(key) ? "true" : "false";
 }
 
-// The launcher has no API to push a value into a registered module, so a node's
-// defaultValue is the only way the menu can open on the settings the file holds.
-std::string slider(const char* id, const char* title, const char* description,
-                   const char* min, const char* max, const char* step, const char* unit,
-                   const char* value, const char* visibleWhen = nullptr) {
-    std::string node = "{\"id\": \"" + std::string(id) + "\", \"title\": \"" + title +
-                       "\", \"category\": \"brightness\", \"type\": \"sliderFloat\", " +
-                       "\"minValue\": \"" + min + "\", \"maxValue\": \"" + max +
-                       "\", \"step\": \"" + step + "\", \"defaultValue\": \"" + value + "\"";
-    if (unit != nullptr) node += std::string(", \"unit\": \"") + unit + "\"";
-    if (description != nullptr) node += std::string(", \"description\": \"") + description + "\"";
-    if (visibleWhen != nullptr) {
-        node += std::string(", \"visibleWhen\": [{\"key\": \"") + visibleWhen +
-                "\", \"op\": \"truthy\"}]";
-    }
-    node += "}";
-    return node;
+// Built through ConfigSchemaBuilder rather than by hand: the preloader validates the JSON
+// and rejects it silently from the mod's point of view, so anything hand-written is one
+// renamed field away from a module that shows no settings at all.
+std::string schemaJson() {
+    using namespace pl::modmenu;
+
+    ConfigSchemaBuilder schema;
+    schema.defaultCategory("brightness")
+            .category("brightness", "Brightness", "How bright the world becomes")
+            .category("adaptive", "Adaptive", "Follow the world clock instead of a fixed value")
+            .category("interface", "Interface", "Overlay button and diagnostics");
+
+    auto node = [](const char* key, const char* title, const char* category,
+                   ConfigControlTypeV2 type) {
+        ConfigNodeV2 value;
+        value.id = key;
+        value.key = key;
+        value.title = title;
+        value.category = category;
+        value.type = type;
+        return value;
+    };
+
+    auto help = node("brightness_help", "How Brightness Works", "brightness",
+                     ConfigControlTypeV2::Info);
+    help.key.clear();
+    help.description = "A light level forced into the game's light getter. 15 matches vanilla "
+                       "exactly, 2 is the dimmest value that is not darker than vanilla, and "
+                       "anything below 2 leaves the game alone. Used wherever the clock is not "
+                       "followed.";
+    schema.node(std::move(help));
+
+    const auto addSlider = [&](const char* key, const char* title, const char* description) {
+        auto slider = node(key, title, "brightness", ConfigControlTypeV2::SliderFloat);
+        slider.minValue = "2";
+        slider.maxValue = "15";
+        slider.step = "0.5";
+        slider.defaultValue = number(key);
+        slider.description = description;
+        schema.node(std::move(slider));
+    };
+    addSlider("brightOverworld", "Overworld", "");
+    addSlider("brightNether", "Nether", "");
+    addSlider("brightEnd", "The End", "");
+    addSlider("brightCustom", "Custom",
+              "Any dimension this mod does not recognise, such as one added by another mod.");
+    addSlider("brightUnknown", "Unknown",
+              "Used when the game cannot report a dimension at all. Kept separate from Custom: "
+              "one is a dimension this mod does not know, the other is no answer.");
+
+    auto adaptive = node("adaptive", "Adaptive Brightness", "adaptive",
+                         ConfigControlTypeV2::Toggle);
+    adaptive.defaultValue = flag("adaptive");
+    adaptive.description = "Adjusts brightness according to the in-game clock and restores "
+                           "normal lighting during the day.";
+    schema.node(std::move(adaptive));
+
+    auto night = node("nightStrength", "Night Brightness", "adaptive",
+                      ConfigControlTypeV2::SliderFloat);
+    night.minValue = "3";
+    night.maxValue = "15";
+    night.step = "0.5";
+    night.defaultValue = number("nightStrength");
+    night.description = "Brightness reached at deep night. The dimmest rampable value; "
+                        "anything lower has no range to fade across.";
+    night.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
+    schema.node(std::move(night));
+
+    auto fade = node("fadeSeconds", "Fade Duration", "adaptive",
+                     ConfigControlTypeV2::SliderInt);
+    fade.minValue = "0";
+    fade.maxValue = "50";
+    fade.step = "5";
+    fade.unit = " s";
+    fade.defaultValue = integer("fadeSeconds");
+    fade.description = "How long the fade takes after sunset and before sunrise. "
+                       "0 switches instantly.";
+    fade.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
+    schema.node(std::move(fade));
+
+    auto dims = node("dimensions", "Dimensions", "adaptive",
+                     ConfigControlTypeV2::ToggleGroup);
+    dims.key.clear();
+    dims.section = "dimensions";
+    dims.choiceStyle = ConfigChoiceStyleV2::Chips;
+    dims.description = "Where the clock is followed. Anywhere it is not, that dimension's own "
+                       "brightness applies instead.";
+    dims.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
+    dims.options = {
+        {"overworld", "Overworld", {}, "dimOverworld"},
+        {"nether", "Nether", {}, "dimNether"},
+        {"end", "The End", {}, "dimEnd"},
+        {"custom", "Custom", {}, "dimCustom"},
+        {"unknown", "Unknown", {}, "dimUnknown"},
+    };
+    schema.node(std::move(dims));
+
+    auto diagnostics = node("diagnostics", "Game Signatures", "interface",
+                            ConfigControlTypeV2::Info);
+    diagnostics.key.clear();
+    diagnostics.description = dynbright::host::diagnosticsText();
+    schema.node(std::move(diagnostics));
+
+    return schema.toJson();
 }
-
-std::string toggle(const char* id, const char* title, const char* description, const char* value) {
-    std::string node = "{\"id\": \"" + std::string(id) + "\", \"title\": \"" + title +
-                       "\", \"category\": \"adaptive\", \"type\": \"toggle\", " +
-                       "\"defaultValue\": \"" + value + "\"";
-    if (description != nullptr) node += std::string(", \"description\": \"") + description + "\"";
-    node += "}";
-    return node;
-}
-
-std::string dimChip(const char* id, const char* title, const char* key) {
-    std::string node = "{\"id\": \"" + std::string(id) + "\", \"title\": \"" + title +
-                       "\", \"category\": \"adaptive\", \"type\": \"toggle\", " +
-                       "\"defaultValue\": \"" + flag(key) + "\"";
-    node += ", \"visibleWhen\": [{\"key\": \"adaptive\", \"op\": \"truthy\"}]";
-    node += "}";
-    return node;
-}
-
-std::string info(const char* id, const char* title, const char* category, const std::string& text) {
-    return "{\"id\": \"" + std::string(id) + "\", \"title\": \"" + title +
-           "\", \"category\": \"" + category + "\", \"type\": \"info\", " +
-           "\"description\": \"" + text + "\"}";
-}
-
-// Inverted on purpose: the launcher builds a button only while its module is enabled and
-// starts it inactive, so the inactive slot carries the "on" icon.
-const char* lightOnSvg = R"svg(<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <g fill="#FFD75E">
-    <rect x="29" y="2" width="6" height="10"/><rect x="29" y="52" width="6" height="10"/>
-    <rect x="2" y="29" width="10" height="6"/><rect x="52" y="29" width="10" height="6"/>
-  </g>
-  <rect x="22" y="30" width="20" height="4" fill="#FFD75E"/>
-  <rect x="22" y="26" width="20" height="3" fill="#FFE9A3"/>
-  <rect x="26" y="22" width="12" height="3" fill="#FFD75E"/>
-</svg>)svg";
-
-const char* lightOffSvg = R"svg(<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <g fill="#6A6A78">
-    <rect x="29" y="2" width="6" height="10"/><rect x="29" y="52" width="6" height="10"/>
-    <rect x="2" y="29" width="10" height="6"/><rect x="52" y="29" width="10" height="6"/>
-  </g>
-  <rect x="22" y="30" width="20" height="4" fill="#6A6A78"/>
-  <rect x="22" y="26" width="20" height="3" fill="#8A8A98"/>
-  <rect x="26" y="22" width="12" height="3" fill="#6A6A78"/>
-</svg>)svg";
-
-constexpr const char* kButtonId = "dynbright.overlay";
 
 void attachOverlay(pl::mod::ModContext& context) {
+    // The launcher builds this button only while its module is enabled and starts it
+    // inactive, so the inactive slot carries the lit icon and "active" means off here.
     const bool registered = pl::modmenu::ButtonBuilder(kButtonId, "Dynamic Brightness")
             .moduleId(kToggleId)
             .modId(context.id())
@@ -129,8 +200,8 @@ void attachOverlay(pl::mod::ModContext& context) {
             .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
             .styleColors(0x00000001, 0x00000001, 0x00000001)
             .sizeScale(1.0f, 1.0f)
-            .svgIcon(lightOnSvg)
-            .activeSvgIcon(lightOffSvg)
+            .svgIcon(sunOnSvg)
+            .activeSvgIcon(sunOffSvg)
             .onEvent([](std::string_view, pl::modmenu::ButtonEvent event, float) {
                 if (event != pl::modmenu::ButtonEvent::StateChanged) return;
                 // Flips the module rather than reading the button's value: the two can
@@ -146,71 +217,12 @@ void attachOverlay(pl::mod::ModContext& context) {
     context.logger().info("overlay button registered");
 }
 
-std::string schemaJson() {
-    const std::string diagnostics = dynbright::host::diagnosticsText();
-    std::string nodes;
-    auto add = [&nodes](const std::string& node) {
-        if (!nodes.empty()) nodes += ",";
-        nodes += node;
-    };
-
-    add(info("brightness_help", "How Brightness Works", "brightness",
-             "A light level forced into the game's light getter. 15 matches vanilla exactly, "
-             "2 is the dimmest value that is not darker than vanilla, and anything below 2 "
-             "leaves the game alone. Used wherever the clock is not followed."));
-    add(slider("brightOverworld", "Overworld", nullptr, "2", "15", "0.5", nullptr,
-               number("brightOverworld").c_str()));
-    add(slider("brightNether", "Nether", nullptr, "2", "15", "0.5", nullptr,
-               number("brightNether").c_str()));
-    add(slider("brightEnd", "The End", nullptr, "2", "15", "0.5", nullptr,
-               number("brightEnd").c_str()));
-    add(slider("brightCustom", "Custom",
-               "Any dimension this mod does not recognise, such as one added by another mod.",
-               "2", "15", "0.5", nullptr, number("brightCustom").c_str()));
-    add(slider("brightUnknown", "Unknown",
-               "Used when the game cannot report a dimension at all, which happens on builds "
-               "where the dimension signature is missing. Kept separate from Custom: one is a "
-               "dimension this mod does not know, the other is no answer.",
-               "2", "15", "0.5", nullptr, number("brightUnknown").c_str()));
-    add(toggle("adaptive", "Adaptive Brightness",
-               "Adjusts brightness according to the in-game clock and restores normal lighting "
-               "during the day.",
-               flag("adaptive").c_str()));
-    add(slider("nightStrength", "Night Brightness",
-               "Brightness reached at deep night. The dimmest rampable value; anything lower "
-               "has no range to fade across.",
-               "3", "15", "0.5", nullptr, number("nightStrength").c_str(), "adaptive"));
-    add(slider("fadeSeconds", "Fade Duration",
-               "How long the fade takes after sunset and before sunrise. 0 switches instantly.",
-               "0", "50", "5", " s", integer("fadeSeconds").c_str(), "adaptive"));
-    add(info("dimensions", "Dimensions", "adaptive",
-             "Where the clock is followed. Anywhere it is not, that dimension's own "
-             "brightness applies instead."));
-    add(dimChip("dimOverworld", "Overworld", "dimOverworld"));
-    add(dimChip("dimNether", "Nether", "dimNether"));
-    add(dimChip("dimEnd", "The End", "dimEnd"));
-    add(dimChip("dimCustom", "Custom", "dimCustom"));
-    add(dimChip("dimUnknown", "Unknown", "dimUnknown"));
-    add(info("diagnostics", "Game Signatures", "interface", diagnostics));
-
-    return "{\"categories\": ["
-           "{\"id\": \"brightness\", \"title\": \"Brightness\", \"description\": "
-           "\"A light level forced into the game's light getter\"},"
-           "{\"id\": \"adaptive\", \"title\": \"Adaptive\", \"description\": "
-           "\"Follow the world clock instead of the per-dimension brightness\"},"
-           "{\"id\": \"interface\", \"title\": \"Interface\", \"description\": "
-           "\"Diagnostics and the keybind\"}],"
-           "\"defaultCategory\": \"brightness\","
-           "\"nodes\": [" + nodes + "]}";
-}
-
 }  // namespace
 
 void attach(pl::mod::ModContext& context) {
     pl::modmenu::ModuleBuilder settings(kSettingsId, "Dynamic Brightness Settings");
     settings.description("Brightness per dimension, adaptive day/night and the game "
-                         "diagnostics. Switching the mod on and off lives in its own "
-                         "module, so the overlay can toggle it without a restart.")
+                         "diagnostics. Switching the mod on and off lives in its own module.")
         .modId(context.id())
         .defaultEnabled(true)
         .hideInHudEditor(true)
@@ -222,14 +234,13 @@ void attach(pl::mod::ModContext& context) {
         });
 
     if (!settings.registerModule()) {
-        context.logger().error("settings module registration failed; settings come from config.json only");
+        context.logger().error("settings module registration failed");
         return;
     }
     pl::modmenu::setConfigSchemaJson(kSettingsId, schemaJson());
 
     pl::modmenu::ModuleBuilder toggle(kToggleId, "Dynamic Brightness Toggle");
-    toggle.description("Turns the brightness change on and off. Kept separate from the "
-                       "settings so a launcher can switch it without a restart.")
+    toggle.description("Turns the brightness change on and off, without a restart.")
         .modId(context.id())
         .defaultEnabled(true)
         .hideInHudEditor(true)
@@ -239,6 +250,7 @@ void attach(pl::mod::ModContext& context) {
         context.logger().error("toggle module registration failed");
         return;
     }
+
     attachOverlay(context);
     context.logger().info("mod menu registered: settings and toggle");
 }

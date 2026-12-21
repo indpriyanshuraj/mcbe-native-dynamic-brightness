@@ -93,13 +93,14 @@ bool Controller::attach() {
     m_target = reinterpret_cast<void*>(address);
     std::memcpy(m_original, m_target, kPatchSize);
 
-    // The shipped stub ends in fmov s0, w0 / ret. If those eight bytes are not there,
-    // the address is not the light getter and writing to it would corrupt something
-    // else, so refuse before the first patch rather than after.
+    // The saved bytes are the game's own function, so the only thing worth checking is
+    // whether they are already our stub - which happens if a previous load patched and
+    // something unloaded without restoring. In that case they are not "original" and
+    // saving them would make every later restore write the stub back.
     std::uint32_t tail[2] = {0, 0};
     std::memcpy(tail, m_original + sizeof(std::uint32_t), sizeof(tail));
-    if (tail[0] != dynbright::encoding::ConvertAndReturn[0] ||
-        tail[1] != dynbright::encoding::ConvertAndReturn[1]) {
+    if (tail[0] == dynbright::encoding::ConvertAndReturn[0] &&
+        tail[1] == dynbright::encoding::ConvertAndReturn[1]) {
         m_target = nullptr;
         return false;
     }

@@ -11,6 +11,29 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc8] - 2026-12-21
+
+### Fixed
+
+- Nothing worked because of one guard. `attach()` refused the target unless the bytes at
+  offset 4 were `fmov s0, w0 / ret` - which is the stub this mod writes, not the function
+  the game ships. The check could never pass, so the target stayed null and every
+  `applyStrength` returned at its first line. The guard now refuses only the case it was
+  meant for: bytes that are already our stub, which means a previous load patched and
+  never restored.
+- The settings module showed no settings. The schema was hand-written JSON, and the
+  preloader rejects it: no `"version": 2`, camelCase type names where it wants
+  `slider_float`, and no `"key"` on any node. Rejections are logged under the preloader's
+  own tag, so from the mod's side it failed silently. The schema is now built with
+  `ConfigSchemaBuilder` and `toJson()`, which cannot produce the wrong shape.
+- The overlay icons are one sun in two states, lit and grey, instead of two unrelated
+  drawings.
+
+### Changed
+
+- The first log line is at error level. A viewer that hides info hides everything the mod
+  says, which makes "no logs" look the same as "not loaded".
+
 ## [0.1.0-rc7] - 2026-12-21
 
 ### Added
@@ -142,7 +165,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc7...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc8...develop
+[0.1.0-rc8]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc8
 [0.1.0-rc7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc7
 [0.1.0-rc6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc6
 [0.1.0-rc5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc5

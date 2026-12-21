@@ -159,8 +159,12 @@ public:
         // Create the file on first run, so there is something to edit by hand.
         dynbright::config::ensureExists(g_configPath);
         g_settings = dynbright::config::load(g_configPath);
-        g_logger->info("loading {} for Minecraft {}", dynbright::version::Version,
-                       dynbright::version::MinecraftSupported);
+        // Error level on purpose: a viewer that hides info hides everything this mod
+        // says, and then "no logs" is indistinguishable from "not loaded". One error line
+        // makes the difference obvious.
+        g_logger->error("Dynamic Brightness {} starting (Minecraft {})",
+                        dynbright::version::Version,
+                        dynbright::version::MinecraftSupported);
 
         logReport();
         logSummary();
