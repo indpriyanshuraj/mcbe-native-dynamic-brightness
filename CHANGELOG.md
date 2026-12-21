@@ -11,6 +11,22 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc6] - 2026-12-21
+
+### Added
+
+- One summary line in the log, starting with `[dynbright]`, carrying the detected build, the
+  confidence, the source, the signature count and the two addresses a report needs. It is a
+  single line to copy instead of five.
+- The troubleshooting page explains that the mod logs through Android's own logging, and
+  gives the filter to use.
+
+### Changed
+
+- Logging goes through the preloader's logger throughout, which writes with
+  `__android_log_print`, so every line lands in logcat under the mod's name. Nothing writes
+  to stdout.
+
 ## [0.1.0-rc5] - 2026-12-21
 
 ### Added
@@ -107,7 +123,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc5...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc6...develop
+[0.1.0-rc6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc6
 [0.1.0-rc5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc5
 [0.1.0-rc4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc4
 [0.1.0-rc3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc3

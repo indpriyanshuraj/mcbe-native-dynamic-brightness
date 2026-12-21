@@ -12,6 +12,25 @@ Check, in this order:
 
 ## Reading the log
 
+The mod logs through Android's own logging, so it shows up wherever you read logcat —
+`adb logcat`, or the log viewer your launcher provides. Everything is tagged with the mod's
+name, so one filter is enough:
+
+```
+adb logcat | grep DynamicBrightness
+```
+
+The line worth copying is the one that starts with `[dynbright]`:
+
+```
+[dynbright] build=1.26.71 confidence=inferred source=signature-set signatures=4/4 light=0x... tick=0x...
+```
+
+That single line carries the build the mod detected, how sure it is, and whether all four
+signatures resolved. It is the first thing to include in a bug report.
+
+The lines around it say more:
+
 The first line names the version and the settings:
 
 ```

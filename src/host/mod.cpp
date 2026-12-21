@@ -5,6 +5,7 @@
 #include <pl/Mod.hpp>
 
 #include <atomic>
+#include <cstdio>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -32,6 +33,35 @@ std::atomic<bool> g_active{false};
 pl::log::Logger* g_logger = nullptr;
 std::filesystem::path g_configPath;
 std::string g_diagnostics = "not loaded yet";
+
+// One line with everything a bug report needs, so a user copies one line instead of five.
+// The preloader logger writes through __android_log_print, so this lands in logcat under
+// the mod's name, which is what the launcher's log viewer shows.
+void logSummary() {
+    if (g_logger == nullptr) return;
+    std::string line = "[dynbright] build=";
+    line += dynbright::signatures::activeVersion().empty()
+                ? "unknown"
+                : std::string(dynbright::signatures::activeVersion());
+    line += " confidence=";
+    line += dynbright::signatures::confidenceName();
+    line += " source=";
+    line += dynbright::signatures::sourceName();
+    line += " signatures=";
+    line += std::to_string(dynbright::signatures::resolvedCount());
+    line += "/";
+    line += std::to_string(dynbright::signatures::report().size());
+    line += " light=0x";
+    char address[32];
+    std::snprintf(address, sizeof(address), "%lx",
+                  static_cast<unsigned long>(dynbright::signatures::lightGetter()));
+    line += address;
+    line += " tick=0x";
+    std::snprintf(address, sizeof(address), "%lx",
+                  static_cast<unsigned long>(dynbright::signatures::normalTick()));
+    line += address;
+    g_logger->info("{}", line);
+}
 
 void logReport() {
     g_diagnostics.clear();
@@ -129,6 +159,7 @@ public:
         g_settings = dynbright::config::load(g_configPath);
 
         logReport();
+        logSummary();
         g_logger->info("build {} · {} via {} · {}/{} signatures", 
                        dynbright::signatures::activeVersion().empty()
                            ? std::string_view("unrecognised")
