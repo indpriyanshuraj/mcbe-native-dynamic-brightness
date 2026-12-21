@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting · Dynamic Brightness</title>
+<meta name="description" content="Per-dimension brightness and adaptive day/night for Minecraft Bedrock on Android.">
+<link rel="icon" href="./icon.png">
+  <link rel="stylesheet" crossorigin href="./assets/style-FDgNY2ES.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html"><img src="./icon.png" alt="" width="28" height="28">Dynamic Brightness</a>
+  <nav><a href="./index.html">Home</a><a href="./install.html">Install</a><a href="./settings.html">Settings</a><a href="./troubleshooting.html" aria-current="page">Troubleshooting</a></nav>
+</header>
+<main>
+<h1>Troubleshooting</h1>
+<h1>Troubleshooting</h1>
+<h2>Nothing changed</h2>
+<p>Check, in this order:</p>
+<ol>
+<li><strong>Is the module enabled?</strong> In the menu, or in <code>config.json</code> if you have no menu.</li>
+<li><strong>Is the brightness at 15?</strong> 15 is the game&#39;s own brightness, so the mod writes the
+original code back. Lower it to 8 and look again.</li>
+<li><strong>Read the log.</strong> The mod writes a few lines at startup, and they answer most questions
+on their own.</li>
+</ol>
+<h2>Reading the log</h2>
+<p>The first line names the version and the settings:</p>
+<pre><code>Dynamic Brightness 0.1.0-rc1 for Minecraft 1.26.71, ... loaded: Overworld 15.0, adaptive off
+</code></pre>
+<p>The second names the build it identified and how sure it is:</p>
+<pre><code>build 1.26.71 · inferred via signature-set · 4/4 signatures
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>What it says</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>exact</code></td>
+<td>A build-identifying pattern matched. Highest confidence.</td>
+</tr>
+<tr>
+<td><code>inferred</code></td>
+<td>Exactly one signature set fully matched. Normal and good.</td>
+</tr>
+<tr>
+<td><code>ambiguous</code></td>
+<td>More than one set matched; the newest was used. Report it.</td>
+</tr>
+<tr>
+<td><code>partial</code></td>
+<td>Some signatures were missing. The named ones are the problem.</td>
+</tr>
+</tbody></table>
+<p>Then one line per signature, <code>(ok)</code> or <code>(missing)</code>. A <code>(missing)</code> line names exactly what
+did not resolve, which is the single most useful thing in a bug report.</p>
+<h2>It will not load at all</h2>
+<ul>
+<li>Confirm you are on Android, 64-bit arm.</li>
+<li>Confirm your launcher installs <code>.mcmod</code> files, or use the <code>.so</code> instead.</li>
+<li>Check the game version is one the release notes list.</li>
+</ul>
+<h2>Adaptive does nothing</h2>
+<p>Adaptive needs the game&#39;s clock. If the log says <code>Time</code> is missing, this build&#39;s clock
+function moved and the mod cannot read it. Fixed brightness still works.</p>
+<h2>Per-dimension values do not change anything</h2>
+<p>Same cause, different signature: if <code>BlockSourceGetDimensionId</code> is missing, every dimension
+uses the Unknown value. That is expected on game builds older than 1.26.70.</p>
+<h2>Reporting a bug</h2>
+<p>Include:</p>
+<ul>
+<li>the game version, as the launcher shows it</li>
+<li>the mod version</li>
+<li>the log lines from startup, especially the <code>build ...</code> line and any <code>(missing)</code> lines</li>
+<li>what you expected and what happened</li>
+</ul>
+<p>Open an issue at
+<a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues</a>.</p>
+
+</main>
+<footer>
+  <p>Prerelease software. <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/blob/main/SUPPORT.md">No support commitment</a> while this is 0.x.</p>
+  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
+</footer>
+</body>
+</html>
