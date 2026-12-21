@@ -7,8 +7,9 @@ name: Pages
 #     createCommitOnBranch, the only API route that returns a signed commit;
 #   - every action must be pinned to a full SHA, and actions/upload-pages-artifact uses
 #     actions/upload-artifact by tag internally, so the Pages actions cannot be used;
-#   - docs/ also holds the markdown sources, so the publisher deletes only what its own
-#     manifest says it wrote last time;
+#   - docs/ is generated output only: the markdown sources live in website/content/, so a
+#     reader never lands on a .md file that the browser downloads instead of rendering.
+#     The publisher still deletes only what its own manifest says it wrote last time;
 #   - the commit lands in a folder this workflow watches, so it carries [skip ci].
 #
 # Pages must be set to "Deploy from a branch" -> main -> /docs.
@@ -17,7 +18,6 @@ on:
   push:
     branches: [main]
     paths:
-      - "docs/**"
       - "website/**"
       - "scripts/publish_site.py"
       - ".github/workflows/pages.yml"

@@ -1,4 +1,8 @@
-// Renders ../../docs/*.md into standalone HTML pages, one per file.
+// Renders ../content/*.md into standalone HTML pages, one per file.
+//
+// The sources live under website/content/ rather than docs/, because docs/ is what Pages
+// serves: a .md file there is downloaded rather than rendered, and GitHub Pages cannot be
+// told to set a Content-Type.
 //
 // Run before Vite: `npm run build` does it. The output is generated, not committed, so a
 // doc change cannot leave a stale page behind.
@@ -8,7 +12,7 @@ import { join, resolve, basename } from "node:path";
 import { marked } from "marked";
 
 const here = import.meta.dirname;
-const docsDir = resolve(here, "../../docs");
+const docsDir = resolve(here, "../content");
 const outDir = resolve(here, "..");
 
 const TITLES = {
