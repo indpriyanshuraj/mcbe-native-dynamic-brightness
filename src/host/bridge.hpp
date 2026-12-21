@@ -13,9 +13,16 @@ void setEnabled(bool enabled);
 // own value, which can start out of step with it.
 bool isEnabled();
 
+// Called when the keybind module reports a key press, so the same toggle the overlay
+// button and the modules use is reachable from the keyboard.
+void onKeybind(bool isDown);
+
 // One line describing which signatures resolved, built at load, for the menu's
 // diagnostics row. Never empty: it says "unknown" before the first load.
 const char* diagnosticsText();
+
+// The About row: what this is and where to find it.
+const char* aboutText();
 
 // The saved value for a key, so the menu opens on what the file says rather than on the
 // schema's defaults. The launcher has no API to push values in, so they arrive as each

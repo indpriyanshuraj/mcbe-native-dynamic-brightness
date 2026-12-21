@@ -93,7 +93,9 @@ std::string schemaJson() {
     schema.defaultCategory("brightness")
             .category("brightness", "Brightness", "How bright the world becomes")
             .category("adaptive", "Adaptive", "Follow the world clock instead of a fixed value")
-            .category("interface", "Interface", "Overlay button and diagnostics");
+            .category("control", "Control", "Keybind")
+            .category("developer", "Developer options", "Logging and diagnostics")
+            .category("about", "About", "What this is and where to find it");
 
     auto node = [](const char* key, const char* title, const char* category,
                    ConfigControlTypeV2 type) {
@@ -104,6 +106,15 @@ std::string schemaJson() {
         value.category = category;
         value.type = type;
         return value;
+    };
+
+    // currentValue, not just defaultValue: the launcher resolves a control's value as
+    // runtime value, then currentValue, then defaultValue. With only the default set, every
+    // reopen showed 15 again while the mod kept the value it had applied.
+    const auto setCurrent = [](pl::modmenu::ConfigNodeV2& node, const std::string& value) {
+        node.defaultValue = value;
+        node.currentValue = value;
+        node.hasCurrentValue = true;
     };
 
     auto help = node("brightness_help", "How Brightness Works", "brightness",
@@ -120,22 +131,24 @@ std::string schemaJson() {
         slider.minValue = "2";
         slider.maxValue = "15";
         slider.step = "0.5";
-        slider.defaultValue = number(key);
+        setCurrent(slider, number(key));
         slider.description = description;
         schema.node(std::move(slider));
     };
-    addSlider("brightOverworld", "Overworld", "");
-    addSlider("brightNether", "Nether", "");
-    addSlider("brightEnd", "The End", "");
+    addSlider("brightOverworld", "Overworld", "Brightness in the Overworld.");
+    addSlider("brightNether", "Nether", "Brightness in the Nether.");
+    addSlider("brightEnd", "The End", "Brightness in the End.");
     addSlider("brightCustom", "Custom",
-              "Any dimension this mod does not recognise, such as one added by another mod.");
+              "For dimensions this mod can identify but does not recognise by name, such as "
+              "one added by another mod.");
     addSlider("brightUnknown", "Unknown",
-              "Used when the game cannot report a dimension at all. Kept separate from Custom: "
-              "one is a dimension this mod does not know, the other is no answer.");
+              "Used when the mod cannot tell which dimension you are in at all. If every "
+              "dimension ends up on this value, the mod is not detecting dimensions on your "
+              "game build.");
 
     auto adaptive = node("adaptive", "Adaptive Brightness", "adaptive",
                          ConfigControlTypeV2::Toggle);
-    adaptive.defaultValue = flag("adaptive");
+    setCurrent(adaptive, flag("adaptive"));
     adaptive.description = "Adjusts brightness according to the in-game clock and restores "
                            "normal lighting during the day.";
     schema.node(std::move(adaptive));
@@ -145,7 +158,7 @@ std::string schemaJson() {
     night.minValue = "3";
     night.maxValue = "15";
     night.step = "0.5";
-    night.defaultValue = number("nightStrength");
+    setCurrent(night, number("nightStrength"));
     night.description = "Brightness reached at deep night. The dimmest rampable value; "
                         "anything lower has no range to fade across.";
     night.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
@@ -157,7 +170,7 @@ std::string schemaJson() {
     fade.maxValue = "50";
     fade.step = "5";
     fade.unit = " s";
-    fade.defaultValue = integer("fadeSeconds");
+    setCurrent(fade, integer("fadeSeconds"));
     fade.description = "How long the fade takes after sunset and before sunrise. "
                        "0 switches instantly.";
     fade.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
@@ -180,11 +193,20 @@ std::string schemaJson() {
     };
     schema.node(std::move(dims));
 
-    auto diagnostics = node("diagnostics", "Game Signatures", "interface",
+    auto diagnostics = node("diagnostics", "Game Signatures", "developer",
                             ConfigControlTypeV2::Info);
     diagnostics.key.clear();
     diagnostics.description = dynbright::host::diagnosticsText();
     schema.node(std::move(diagnostics));
+
+    auto keybind = node("keybind", "Toggle Keybind", "control", ConfigControlTypeV2::Keybind);
+    keybind.description = "A key that turns the brightness change on and off.";
+    schema.node(std::move(keybind));
+
+    auto about = node("about", "Dynamic Brightness", "about", ConfigControlTypeV2::Info);
+    about.key.clear();
+    about.description = dynbright::host::aboutText();
+    schema.node(std::move(about));
 
     return schema.toJson();
 }
@@ -244,7 +266,10 @@ void attach(pl::mod::ModContext& context) {
         .modId(context.id())
         .defaultEnabled(true)
         .hideInHudEditor(true)
-        .onToggle([](std::string_view, bool enabled) { applyEnabled(enabled, kToggleId); });
+        .onToggle([](std::string_view, bool enabled) { applyEnabled(enabled, kToggleId); })
+        .onKeybind([](std::string_view, std::string_view, bool isDown) {
+            dynbright::host::onKeybind(isDown);
+        });
 
     if (!toggle.registerModule()) {
         context.logger().error("toggle module registration failed");

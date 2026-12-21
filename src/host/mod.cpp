@@ -6,6 +6,8 @@
 
 #include <atomic>
 #include <cstdio>
+#include <fstream>
+#include <system_error>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -62,14 +64,43 @@ void logSummary() {
     line += address;
     // Warn, not info: a launcher log viewer that hides info would hide exactly the line
     // needed to diagnose the mod. It is one line, and it is the one worth seeing.
-    g_logger->warn("{}", line);
+    logWarn("{}", line);
+}
+
+// logcat is unreachable from a launcher: its log viewer runs `logcat --pid <launcher pid>`,
+// and the mod lives in the game's process. So every line also goes to a file next to the
+// config, which a user can open without a computer.
+void logToFile(const char* level, const std::string& text) {
+    if (g_configPath.empty()) return;
+    std::error_code ignored;
+    const auto path = g_configPath.parent_path() / "DynamicBrightness.log";
+    const auto size = std::filesystem::file_size(path, ignored);
+    if (!ignored && size > 256 * 1024) std::filesystem::remove(path, ignored);
+    std::ofstream out(path, std::ios::app);
+    if (!out) return;
+    out << '[' << level << "] " << text << '\n';
+}
+
+void logInfo(const std::string& text) {
+    if (g_logger) logInfo("{}", text);
+    logToFile("I", text);
+}
+
+void logWarn(const std::string& text) {
+    if (g_logger) logWarn("{}", text);
+    logToFile("W", text);
+}
+
+void logError(const std::string& text) {
+    if (g_logger) logError("{}", text);
+    logToFile("E", text);
 }
 
 void logReport() {
     g_diagnostics.clear();
     for (const auto& entry : dynbright::signatures::report()) {
         if (g_logger != nullptr) {
-            g_logger->info("signature {} -> {:#x} ({})", entry.id, entry.address,
+            logInfo("signature {} -> {:#x} ({})", entry.id, entry.address,
                            entry.resolved ? "ok" : "missing");
         }
         if (!g_diagnostics.empty()) g_diagnostics += "  \u00b7  ";
@@ -103,6 +134,27 @@ void onTick(int dimensionId, int dayTicks, bool clockAvailable) {
 namespace dynbright::host {
 
 const char* diagnosticsText() { return g_diagnostics.c_str(); }
+
+const char* aboutText() {
+    static std::string text = [] {
+        std::string value = "Dynamic Brightness ";
+        value += dynbright::version::Version;
+        value += ", a native Android mod for Minecraft Bedrock.\n";
+        value += "Website: indpriyanshuraj.github.io/mcbe-native-dynamic-brightness\n";
+        value += "Catalogue: levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness\n";
+        value += "Source and issues: github.com/indpriyanshuraj/mcbe-native-dynamic-brightness\n";
+        value += "Questions and ideas: the Discussions tab of the repository.";
+        return value;
+    }();
+    return text.c_str();
+}
+
+void onKeybind(bool isDown) {
+    // Only on press: a keybind module reports both edges, and toggling on both would
+    // cancel itself out.
+    if (!isDown) return;
+    setEnabled(!isEnabled());
+}
 
 float settingsNumber(const char* key) {
     if (key == nullptr) return 0.0f;
@@ -141,7 +193,7 @@ void setConfigValue(const char* key, const char* value) {
     if (key == nullptr || value == nullptr) return;
     // applyKey clamps, so the menu cannot push a value the file loader would reject.
     if (!dynbright::config::applyKey(g_settings, key, value)) {
-        if (g_logger != nullptr) g_logger->warn("unknown setting '{}'", key);
+        if (g_logger != nullptr) logWarn("unknown setting '{}'", key);
         return;
     }
     applySettings();
@@ -162,13 +214,12 @@ public:
         // Error level on purpose: a viewer that hides info hides everything this mod
         // says, and then "no logs" is indistinguishable from "not loaded". One error line
         // makes the difference obvious.
-        g_logger->error("Dynamic Brightness {} starting (Minecraft {})",
-                        dynbright::version::Version,
-                        dynbright::version::MinecraftSupported);
+        logError(std::string("Dynamic Brightness ") + dynbright::version::Version +
+                 " starting (Minecraft " + dynbright::version::MinecraftSupported + ")");
 
         logReport();
         logSummary();
-        g_logger->info("build {} · {} via {} · {}/{} signatures", 
+        logInfo("build {} · {} via {} · {}/{} signatures", 
                        dynbright::signatures::activeVersion().empty()
                            ? std::string_view("unrecognised")
                            : dynbright::signatures::activeVersion(),
@@ -184,21 +235,21 @@ public:
 #endif
 
         if (dynbright::signatures::lightGetter() == 0) {
-            g_logger->error("light getter signature not resolved, module stays inactive");
+            logError("light getter signature not resolved, module stays inactive");
             return true;
         }
         if (!g_controller.attach()) {
-            g_logger->error("the light getter does not look like the expected stub, "
+            logError("the light getter does not look like the expected stub, "
                             "refusing to patch");
             return true;
         }
         if (dynbright::signatures::anyAmbiguous()) {
-            g_logger->warn("at least one signature matched more than once; the first match "
+            logWarn("at least one signature matched more than once; the first match "
                            "was used, so a wrong build is possible");
         }
         g_controller.configure(g_settings);
         dynbright::host::startTicking(*g_logger, &onTick);
-        g_logger->info("Dynamic Brightness {} for Minecraft {} loaded: Overworld {:.1f}, adaptive {}",
+        logInfo("Dynamic Brightness {} for Minecraft {} loaded: Overworld {:.1f}, adaptive {}",
                        dynbright::version::Version, dynbright::version::MinecraftSupported,
                        g_settings.brightOverworld, g_settings.adaptive ? "on" : "off");
         return true;

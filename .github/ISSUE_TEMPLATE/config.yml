@@ -1,11 +1,14 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Setup help and general questions
+  - name: Questions, ideas and setup help
     url: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/discussions
-    about: Ask here instead of opening an issue. Usage questions, configuration help and "is this normal".
-  - name: Report a security vulnerability
-    url: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/security/advisories/new
-    about: Private report. Please do not open a public issue for a security problem.
+    about: The place for anything that is not a defect in the mod itself
+  - name: Website
+    url: https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/
+    about: Install, settings and troubleshooting, written for people using the mod
+  - name: Catalogue page
+    url: https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/
+    about: The LeviMC listing, with downloads
   - name: Bug in the launcher or the mod menu
     url: https://github.com/LiteLDev/preloader-android/issues
     about: The mod menu, overlay and install flow belong to the launcher, not to this mod.

@@ -22,6 +22,7 @@ of switching to full brightness the moment it gets dark.
 | Downloads | [Releases](https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases) |
 | Catalogue | <https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/> |
 | Source | this repository |
+| Questions | [Discussions](https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/discussions) — anything that is not a defect |
 
 ## Status
 

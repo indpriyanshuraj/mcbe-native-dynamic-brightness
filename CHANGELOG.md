@@ -11,6 +11,33 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc9] - 2026-12-21
+
+### Fixed
+
+- Settings showed 15 again every time the menu was reopened. The launcher resolves a
+  control's value as runtime value, then `current_value`, then `default_value`, and only
+  the last was set. Every node now carries `current_value` too, so the menu shows what the
+  mod is actually using.
+- Logs were invisible to anyone without a computer. The launcher's log viewer runs
+  `logcat --pid <launcher pid>`, and the mod lives in the game's process, so its lines can
+  never appear there. Every line is now also written to `DynamicBrightness.log` next to
+  `config.json`, rotated at 256 KB.
+
+### Changed
+
+- The Interface category is split three ways: Control (keybind), Developer options
+  (diagnostics) and About (what this is, website, catalogue, source, issues, discussions).
+- Every brightness slider has its own description, and Custom and Unknown are described in
+  user terms rather than ours: Custom is a dimension the mod can identify but not name,
+  Unknown is a dimension the mod cannot identify at all. The Unknown text says that if
+  every dimension lands there, the mod is not detecting dimensions on that build.
+- The keybind is implemented: pressing it toggles the same state the modules and the
+  overlay button use.
+- The issue form's contact links drop the private-reporting entry, which GitHub adds
+  itself when the feature is on, and gain the website and the catalogue page. The README
+  and the site footer link Discussions.
+
 ## [0.1.0-rc8] - 2026-12-21
 
 ### Fixed
@@ -165,7 +192,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc8...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc9...develop
+[0.1.0-rc9]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc9
 [0.1.0-rc8]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc8
 [0.1.0-rc7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc7
 [0.1.0-rc6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc6
