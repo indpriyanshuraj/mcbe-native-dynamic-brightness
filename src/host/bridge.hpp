@@ -9,6 +9,10 @@ namespace dynbright::host {
 // Called by the menu when the launcher toggles the module.
 void setEnabled(bool enabled);
 
+// The current on/off state, so a toggle button can act on the module rather than on its
+// own value, which can start out of step with it.
+bool isEnabled();
+
 // One line describing which signatures resolved, built at load, for the menu's
 // diagnostics row. Never empty: it says "unknown" before the first load.
 const char* diagnosticsText();

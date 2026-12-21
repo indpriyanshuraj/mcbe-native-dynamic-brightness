@@ -16,7 +16,24 @@ namespace dynbright::ui {
 
 namespace {
 
-constexpr const char* kModuleId = "dynbright.brightness";
+// Two modules, not one. The launcher can flip a module on and off without a restart, so
+// the on/off switch gets its own module and the settings keep theirs: a user can turn the
+// mod off from the overlay without the settings list disappearing with it.
+constexpr const char* kSettingsId = "dynbright.settings";
+constexpr const char* kToggleId = "dynbright.toggle";
+
+// Both modules drive the same state, so each mirrors a change into the other. Without this
+// the two switches would disagree the moment either one was used.
+bool g_syncing = false;
+
+void applyEnabled(bool enabled, const char* from) {
+    dynbright::host::setEnabled(enabled);
+    if (g_syncing) return;
+    g_syncing = true;
+    const char* other = std::string_view(from) == kSettingsId ? kToggleId : kSettingsId;
+    pl::modmenu::setModuleEnabled(other, enabled);
+    g_syncing = false;
+}
 
 std::string number(const char* key) {
     char buffer[32];
@@ -68,6 +85,56 @@ std::string info(const char* id, const char* title, const char* category, const 
     return "{\"id\": \"" + std::string(id) + "\", \"title\": \"" + title +
            "\", \"category\": \"" + category + "\", \"type\": \"info\", " +
            "\"description\": \"" + text + "\"}";
+}
+
+// Inverted on purpose: the launcher builds a button only while its module is enabled and
+// starts it inactive, so the inactive slot carries the "on" icon.
+const char* lightOnSvg = R"svg(<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#FFD75E">
+    <rect x="29" y="2" width="6" height="10"/><rect x="29" y="52" width="6" height="10"/>
+    <rect x="2" y="29" width="10" height="6"/><rect x="52" y="29" width="10" height="6"/>
+  </g>
+  <rect x="22" y="30" width="20" height="4" fill="#FFD75E"/>
+  <rect x="22" y="26" width="20" height="3" fill="#FFE9A3"/>
+  <rect x="26" y="22" width="12" height="3" fill="#FFD75E"/>
+</svg>)svg";
+
+const char* lightOffSvg = R"svg(<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#6A6A78">
+    <rect x="29" y="2" width="6" height="10"/><rect x="29" y="52" width="6" height="10"/>
+    <rect x="2" y="29" width="10" height="6"/><rect x="52" y="29" width="10" height="6"/>
+  </g>
+  <rect x="22" y="30" width="20" height="4" fill="#6A6A78"/>
+  <rect x="22" y="26" width="20" height="3" fill="#8A8A98"/>
+  <rect x="26" y="22" width="12" height="3" fill="#6A6A78"/>
+</svg>)svg";
+
+constexpr const char* kButtonId = "dynbright.overlay";
+
+void attachOverlay(pl::mod::ModContext& context) {
+    const bool registered = pl::modmenu::ButtonBuilder(kButtonId, "Dynamic Brightness")
+            .moduleId(kToggleId)
+            .modId(context.id())
+            .behavior(pl::modmenu::ButtonBehavior::Toggle)
+            .defaultVisible(true)
+            .stylePreset(pl::modmenu::ButtonStylePreset::Accent)
+            .styleColors(0x00000001, 0x00000001, 0x00000001)
+            .sizeScale(1.0f, 1.0f)
+            .svgIcon(lightOnSvg)
+            .activeSvgIcon(lightOffSvg)
+            .onEvent([](std::string_view, pl::modmenu::ButtonEvent event, float) {
+                if (event != pl::modmenu::ButtonEvent::StateChanged) return;
+                // Flips the module rather than reading the button's value: the two can
+                // start out of step, and this way a tap always does something.
+                applyEnabled(!dynbright::host::isEnabled(), kToggleId);
+            })
+            .registerButton();
+
+    if (!registered) {
+        context.logger().error("overlay button registration failed");
+        return;
+    }
+    context.logger().info("overlay button registered");
 }
 
 std::string schemaJson() {
@@ -126,24 +193,40 @@ std::string schemaJson() {
 }  // namespace
 
 void attach(pl::mod::ModContext& context) {
-    pl::modmenu::ModuleBuilder builder(kModuleId, "Dynamic Brightness");
-    builder.description("Adjusts world brightness with optional time-based control.")
+    pl::modmenu::ModuleBuilder settings(kSettingsId, "Dynamic Brightness Settings");
+    settings.description("Brightness per dimension, adaptive day/night and the game "
+                         "diagnostics. Switching the mod on and off lives in its own "
+                         "module, so the overlay can toggle it without a restart.")
         .modId(context.id())
         .defaultEnabled(true)
         .hideInHudEditor(true)
-        .onToggle([](std::string_view, bool enabled) { dynbright::host::setEnabled(enabled); })
+        .onToggle([](std::string_view, bool enabled) { applyEnabled(enabled, kSettingsId); })
         .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
             const std::string k(key);
             const std::string v(value);
             dynbright::host::setConfigValue(k.c_str(), v.c_str());
         });
 
-    if (!builder.registerModule()) {
-        context.logger().error("mod menu registration failed; settings come from config.json only");
+    if (!settings.registerModule()) {
+        context.logger().error("settings module registration failed; settings come from config.json only");
         return;
     }
-    pl::modmenu::setConfigSchemaJson(kModuleId, schemaJson());
-    context.logger().info("mod menu registered");
+    pl::modmenu::setConfigSchemaJson(kSettingsId, schemaJson());
+
+    pl::modmenu::ModuleBuilder toggle(kToggleId, "Dynamic Brightness Toggle");
+    toggle.description("Turns the brightness change on and off. Kept separate from the "
+                       "settings so a launcher can switch it without a restart.")
+        .modId(context.id())
+        .defaultEnabled(true)
+        .hideInHudEditor(true)
+        .onToggle([](std::string_view, bool enabled) { applyEnabled(enabled, kToggleId); });
+
+    if (!toggle.registerModule()) {
+        context.logger().error("toggle module registration failed");
+        return;
+    }
+    attachOverlay(context);
+    context.logger().info("mod menu registered: settings and toggle");
 }
 
 }  // namespace dynbright::ui

@@ -4,6 +4,7 @@
 #include <pl/Logger.hpp>
 #include <pl/Mod.hpp>
 
+#include <atomic>
 #include <filesystem>
 #include <string>
 #include <string_view>
@@ -27,6 +28,7 @@ namespace {
 
 dynbright::brightness::Controller g_controller;
 dynbright::config::Settings g_settings;
+std::atomic<bool> g_active{false};
 pl::log::Logger* g_logger = nullptr;
 std::filesystem::path g_configPath;
 std::string g_diagnostics = "not loaded yet";
@@ -95,7 +97,10 @@ bool settingsFlag(const char* key) {
     return false;
 }
 
+bool isEnabled() { return g_active.load(std::memory_order_relaxed); }
+
 void setEnabled(bool enabled) {
+    g_active.store(enabled, std::memory_order_relaxed);
     g_controller.setActive(enabled);
     if (!enabled) g_controller.restoreNow();
 }

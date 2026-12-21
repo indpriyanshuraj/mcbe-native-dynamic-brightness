@@ -11,6 +11,26 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc5] - 2026-12-21
+
+### Added
+
+- The mod registers two modules instead of one. "Dynamic Brightness Settings" holds the
+  brightness sliders, adaptive options and diagnostics; "Dynamic Brightness Toggle" is the
+  on/off switch. The launcher can flip a module without a restart, so the switch now works
+  from the overlay without disturbing the settings list.
+- An overlay button, bound to the toggle module: one tap turns the brightness change on or
+  off. It acts on the module's state rather than on the button's own value, so a tap always
+  does something even when the two start out of step.
+- Both modules drive the same state and mirror changes into each other, so their switches
+  cannot disagree.
+
+### Changed
+
+- The module id changed from `dynbright.brightness` to `dynbright.settings` and
+  `dynbright.toggle`. A launcher stores enabled state per module id, so any saved on/off
+  state from an earlier build does not carry over; both modules default to enabled.
+
 ## [0.1.0-rc4] - 2026-12-21
 
 ### Fixed
@@ -87,7 +107,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc4...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc5...develop
+[0.1.0-rc5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc5
 [0.1.0-rc4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc4
 [0.1.0-rc3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc3
 [0.1.0-rc2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc2
