@@ -30,19 +30,21 @@
 </thead>
 <tbody><tr>
 <td>15</td>
-<td>Exactly what the game does on its own</td>
+<td>Fully lit — no shade anywhere</td>
 </tr>
 <tr>
 <td>12, 10, 8 …</td>
-<td>Dimmer than vanilla. Each step down is a visible change</td>
+<td>Dimmer, each step visible</td>
 </tr>
 <tr>
 <td>0</td>
-<td>Pitch black</td>
+<td>Black</td>
 </tr>
 </tbody></table>
-<p>Lowering a value below 15 makes the world darker than vanilla would be, which is the point
-of a dimmer. Nothing is clamped away: the whole range applies.</p>
+<p>The mod <strong>replaces</strong> the game&#39;s own light rather than adding to it, so no value here
+reproduces the game&#39;s normal per-block lighting and shading. That is what you get by
+turning the mod off. Think of the slider as &quot;how much light to force&quot;, not &quot;how close to
+default&quot;.</p>
 <table>
 <thead>
 <tr>
@@ -88,9 +90,9 @@ Unknown means &quot;the game did not answer&quot; — which happens on game buil
 cannot read the dimension at all. One is a place; the other is a missing answer. Keeping
 them apart means a broken read does not silently apply a setting you chose for a modded
 dimension.</p>
-<p>At 15 the mod writes the game&#39;s original code back byte for byte, so at 15 it is doing
-nothing at all. If every dimension ends up on Unknown, the mod is not detecting dimensions
-on your game build — the log says which signature is missing.</p>
+<p>At 15 the mod still writes its own instruction, but the value it returns is the maximum the
+game accepts, so the result looks fully lit. If every dimension ends up on Unknown, the mod
+is not detecting dimensions on your game build — the log says which signature is missing.</p>
 <h2>Adaptive</h2>
 <p>Follows the in-game clock instead of holding one brightness all day.</p>
 <table>
@@ -130,7 +132,7 @@ on your game build — the log says which signature is missing.</p>
 <p>The fade travels between the dimension&#39;s own brightness and Night Brightness, so a night
 value below the day value is what makes a fade visible.</p>
 <p>The fade runs inside the dark window, so it finishes before deep night and starts again
-before sunrise. It never goes below 2, and it never jumps — a 50 second fade changes the
+before sunrise. It never jumps — a 50 second fade changes the
 value about 27 times.</p>
 <p>Turning a dimension&#39;s chip off means the clock is ignored there and that dimension&#39;s
 Brightness value applies instead.</p>

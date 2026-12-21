@@ -24,7 +24,30 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>Releases are cut from <code>main</code>. Each release section is generated from the
 <code>Unreleased</code> block below, so entries belong under the heading that matches the
 change: <code>Added</code>, <code>Changed</code>, <code>Deprecated</code>, <code>Removed</code>, <code>Fixed</code>, <code>Security</code>.</p>
-<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc12...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc13...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc13">0.1.0-rc13</a> - 2026-12-21</h2>
+<h3>Fixed</h3>
+<ul>
+<li>Adaptive brightness turned daytime pitch black. <code>effectiveStrength</code> returned 0 during the
+day as a &quot;not night&quot; signal, which was harmless while 0 was outside the range and became
+a real brightness the moment the floor was lowered. The day value is now the dimension&#39;s
+own brightness and the fade runs from it to the night value, which is what the slider
+always implied.</li>
+<li>The logging switches were half-wired: <code>settingsFlag</code> had no case for either, so the menu
+showed them off whatever the file said, and <code>config.cppm</code> never read or wrote them, so a
+change was lost on restart.</li>
+<li><code>patch.cppm</code> ignored the result of restoring page protection after a write, which leaves a
+code page writable and says nothing. It now reports failure.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>15 is described as <strong>fully lit</strong>, not as vanilla. It never was vanilla: the patched getter
+returns the same maximum the original fullbright stub did, and the game&#39;s own per-block
+lighting is only reachable by turning the mod off. The README, the settings page, the
+menu and the homepage now say that.</li>
+<li>README: supported builds corrected to 1.26.40 through 1.26.71, and the status line now
+says what has actually been confirmed on a device rather than that nothing has.</li>
+</ul>
 <h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc12">0.1.0-rc12</a> - 2026-12-21</h2>
 <h3>Changed</h3>
 <ul>
