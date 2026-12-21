@@ -56,10 +56,14 @@ def gh(*args: str) -> dict:
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
 
-def previous_publish(repository: str) -> set[str]:
-    """What the last publish wrote, from the manifest it left behind."""
+def previous_publish(repository: str, branch: str) -> set[str]:
+    """What the last publish wrote, from the manifest it left behind.
+
+    Read from the branch being published to, not from main: publishing to another branch
+    would otherwise compare against the wrong list and delete the wrong files.
+    """
     try:
-        blob = gh(f"repos/{repository}/contents/{MANIFEST}?ref=main")
+        blob = gh(f"repos/{repository}/contents/{MANIFEST}?ref={branch}")
     except SystemExit:
         return set()
     content = base64.b64decode(blob["content"]).decode()
@@ -100,8 +104,14 @@ def main() -> int:
     # The manifest lists exactly what this script wrote last time. Only those paths are
     # candidates for deletion, so the markdown sources sharing the folder are never
     # touched even though the build does not produce them.
-    previous = previous_publish(repository)
-    deletions = [{"path": path} for path in sorted(previous - published)]
+    previous = previous_publish(repository, args.branch)
+    # Only delete paths that still exist. A file removed by hand would otherwise make the
+    # whole commit fail with "path does not exist", which reads as a permissions problem.
+    tree = gh(f"repos/{repository}/git/trees/{head_sha}?recursive=1")
+    on_branch = {node["path"] for node in tree.get("tree", []) if node["type"] == "blob"}
+    deletions = [
+        {"path": path} for path in sorted(previous - published) if path in on_branch
+    ]
 
     additions.append({
         "path": MANIFEST,

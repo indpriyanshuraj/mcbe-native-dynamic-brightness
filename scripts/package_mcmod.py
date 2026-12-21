@@ -69,10 +69,36 @@ def main() -> int:
     use_colour = not args.no_colour and sys.stdout.isatty()
 
     root = Path(__file__).resolve().parent.parent
-    lip = tomllib.loads((root / "lip.toml").read_text())
-    versions = tomllib.loads((root / "versions.toml").read_text())
+    try:
+        lip = tomllib.loads((root / "lip.toml").read_text())
+        versions = tomllib.loads((root / "versions.toml").read_text())
+    except FileNotFoundError as missing:
+        raise SystemExit(f"cannot package: {missing.filename} is missing") from None
+    except tomllib.TOMLDecodeError as bad:
+        raise SystemExit(f"cannot package: {bad}") from None
+    for section, key in (("lip.toml", "id"), ("lip.toml", "version"), ("lip.toml", "info")):
+        if key not in lip:
+            raise SystemExit(f"cannot package: lip.toml has no '{key}'")
+    if "supported" not in versions:
+        raise SystemExit("cannot package: versions.toml has no 'supported' list")
     if not args.so.is_file():
         raise SystemExit(f"library not found: {args.so}")
+
+    # A package without an icon installs with a blank tile, and nothing says why.
+    if args.icon is None or not args.icon.is_file():
+        raise SystemExit(
+            f"icon not found: {args.icon}. Pass --icon assets/icon.png; a package without "
+            f"one installs with a blank tile."
+        )
+
+    # The launcher only loads an Android arm64 library; anything else fails at load time
+    # with no useful message.
+    header = args.so.open("rb").read(20)
+    if header[:4] != b"\x7fELF":
+        raise SystemExit(f"{args.so.name} is not an ELF shared library")
+    if header[18:20] != b"\xb7\x00":
+        machine = int.from_bytes(header[18:20], "little")
+        raise SystemExit(f"{args.so.name} is built for machine {machine}, not AArch64 (183)")
 
     digest = hashlib.sha256(args.so.read_bytes()).hexdigest()
     # Every key here is read by something: the preloader reads type, entry, icon, name,

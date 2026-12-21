@@ -42,7 +42,13 @@ def parse_pattern(pattern: str, source: Path) -> tuple[list[int], list[bool]]:
             values.append(0)
             wildcards.append(True)
         else:
-            values.append(int(token, 16))
+            try:
+                values.append(int(token, 16))
+            except ValueError:
+                raise SystemExit(
+                    f"{source}: '{token}' is not a hex byte. Write two hex digits per byte "
+                    f"(1E, not 0x1E) and a single '?' per wildcard."
+                ) from None
             wildcards.append(False)
     ratio = wildcards.count(True) / len(wildcards)
     if ratio > MAX_WILDCARD_RATIO:
@@ -99,6 +105,12 @@ def load_offsets(root: Path) -> list[dict]:
 
 
 def sanitise(version: str) -> str:
+    """A C++ identifier fragment for a version string.
+
+    Every non-alphanumeric becomes an underscore, so two different versions could collide
+    (1.26.70 and 1-26-70 both become 1_26_70) and emit the same symbol twice. Callers check
+    for that rather than trusting this to be injective.
+    """
     return re.sub(r"[^0-9A-Za-z]", "_", version)
 
 
