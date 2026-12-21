@@ -24,7 +24,73 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>Releases are cut from <code>main</code>. Each release section is generated from the
 <code>Unreleased</code> block below, so entries belong under the heading that matches the
 change: <code>Added</code>, <code>Changed</code>, <code>Deprecated</code>, <code>Removed</code>, <code>Fixed</code>, <code>Security</code>.</p>
-<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc6...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc9...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc9">0.1.0-rc9</a> - 2026-12-21</h2>
+<h3>Fixed</h3>
+<ul>
+<li>Settings showed 15 again every time the menu was reopened. The launcher resolves a
+control&#39;s value as runtime value, then <code>current_value</code>, then <code>default_value</code>, and only
+the last was set. Every node now carries <code>current_value</code> too, so the menu shows what the
+mod is actually using.</li>
+<li>Logs were invisible to anyone without a computer. The launcher&#39;s log viewer runs
+<code>logcat --pid &lt;launcher pid&gt;</code>, and the mod lives in the game&#39;s process, so its lines can
+never appear there. Every line is now also written to <code>DynamicBrightness.log</code> next to
+<code>config.json</code>, rotated at 256 KB.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The Interface category is split three ways: Control (keybind), Developer options
+(diagnostics) and About (what this is, website, catalogue, source, issues, discussions).</li>
+<li>Every brightness slider has its own description, and Custom and Unknown are described in
+user terms rather than ours: Custom is a dimension the mod can identify but not name,
+Unknown is a dimension the mod cannot identify at all. The Unknown text says that if
+every dimension lands there, the mod is not detecting dimensions on that build.</li>
+<li>The keybind is implemented: pressing it toggles the same state the modules and the
+overlay button use.</li>
+<li>The issue form&#39;s contact links drop the private-reporting entry, which GitHub adds
+itself when the feature is on, and gain the website and the catalogue page. The README
+and the site footer link Discussions.</li>
+</ul>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc8">0.1.0-rc8</a> - 2026-12-21</h2>
+<h3>Fixed</h3>
+<ul>
+<li>Nothing worked because of one guard. <code>attach()</code> refused the target unless the bytes at
+offset 4 were <code>fmov s0, w0 / ret</code> - which is the stub this mod writes, not the function
+the game ships. The check could never pass, so the target stayed null and every
+<code>applyStrength</code> returned at its first line. The guard now refuses only the case it was
+meant for: bytes that are already our stub, which means a previous load patched and
+never restored.</li>
+<li>The settings module showed no settings. The schema was hand-written JSON, and the
+preloader rejects it: no <code>&quot;version&quot;: 2</code>, camelCase type names where it wants
+<code>slider_float</code>, and no <code>&quot;key&quot;</code> on any node. Rejections are logged under the preloader&#39;s
+own tag, so from the mod&#39;s side it failed silently. The schema is now built with
+<code>ConfigSchemaBuilder</code> and <code>toJson()</code>, which cannot produce the wrong shape.</li>
+<li>The overlay icons are one sun in two states, lit and grey, instead of two unrelated
+drawings.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The first log line is at error level. A viewer that hides info hides everything the mod
+says, which makes &quot;no logs&quot; look the same as &quot;not loaded&quot;.</li>
+</ul>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc7">0.1.0-rc7</a> - 2026-12-21</h2>
+<h3>Added</h3>
+<ul>
+<li>The dimension chips are in the menu. They were a description node and the four toggles
+behind them were unreachable, so half of the adaptive feature could not be tested from a
+launcher at all.</li>
+<li>A line at the very start of loading, naming the mod version and the game builds it
+carries, before anything that can fail.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li>The <code>[dynbright]</code> summary is logged at warning level. A launcher log viewer that hides
+info hides exactly the line needed to diagnose the mod, and one warning line is a cheap
+price for it being visible everywhere.</li>
+<li>The xmake package tree is cached in the build and release workflows. Rebuilding the
+preloader package from source on every run was the slow part of CI, not any script:
+<code>python3</code> is preinstalled on the runner and no workflow installs it.</li>
+</ul>
 <h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc6">0.1.0-rc6</a> - 2026-12-21</h2>
 <h3>Added</h3>
 <ul>
@@ -133,7 +199,7 @@ changelog.</li>
 </main>
 <footer>
   <p>Prerelease software. <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/blob/main/SUPPORT.md">No support commitment</a> while this is 0.x.</p>
-  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/">Catalogue</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
+  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/">Catalogue</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/discussions">Discussions</a></p>
 </footer>
 </body>
 </html>
