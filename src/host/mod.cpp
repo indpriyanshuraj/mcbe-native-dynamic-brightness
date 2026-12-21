@@ -36,6 +36,35 @@ pl::log::Logger* g_logger = nullptr;
 std::filesystem::path g_configPath;
 std::string g_diagnostics = "not loaded yet";
 
+// logcat is unreachable from a launcher: its log viewer runs `logcat --pid <launcher pid>`,
+// and the mod lives in the game's process. So every line also goes to a file next to the
+// config, which a user can open without a computer.
+void logToFile(const char* level, const std::string& text) {
+    if (g_configPath.empty()) return;
+    std::error_code ignored;
+    const auto path = g_configPath.parent_path() / "DynamicBrightness.log";
+    const auto size = std::filesystem::file_size(path, ignored);
+    if (!ignored && size > 256 * 1024) std::filesystem::remove(path, ignored);
+    std::ofstream out(path, std::ios::app);
+    if (!out) return;
+    out << '[' << level << "] " << text << '\n';
+}
+
+void logInfo(const std::string& text) {
+    if (g_logger) g_logger->info("{}", text);
+    logToFile("I", text);
+}
+
+void logWarn(const std::string& text) {
+    if (g_logger) g_logger->warn("{}", text);
+    logToFile("W", text);
+}
+
+void logError(const std::string& text) {
+    if (g_logger) g_logger->error("{}", text);
+    logToFile("E", text);
+}
+
 // One line with everything a bug report needs, so a user copies one line instead of five.
 // The preloader logger writes through __android_log_print, so this lands in logcat under
 // the mod's name, which is what the launcher's log viewer shows.
@@ -66,35 +95,6 @@ void logSummary() {
     // needed to diagnose the mod. It is one line, and it is the one worth seeing.
     if (g_logger) g_logger->warn("{}", line);
     logToFile("W", line);
-}
-
-// logcat is unreachable from a launcher: its log viewer runs `logcat --pid <launcher pid>`,
-// and the mod lives in the game's process. So every line also goes to a file next to the
-// config, which a user can open without a computer.
-void logToFile(const char* level, const std::string& text) {
-    if (g_configPath.empty()) return;
-    std::error_code ignored;
-    const auto path = g_configPath.parent_path() / "DynamicBrightness.log";
-    const auto size = std::filesystem::file_size(path, ignored);
-    if (!ignored && size > 256 * 1024) std::filesystem::remove(path, ignored);
-    std::ofstream out(path, std::ios::app);
-    if (!out) return;
-    out << '[' << level << "] " << text << '\n';
-}
-
-void logInfo(const std::string& text) {
-    if (g_logger) g_logger->info("{}", text);
-    logToFile("I", text);
-}
-
-void logWarn(const std::string& text) {
-    if (g_logger) g_logger->warn("{}", text);
-    logToFile("W", text);
-}
-
-void logError(const std::string& text) {
-    if (g_logger) g_logger->error("{}", text);
-    logToFile("E", text);
 }
 
 void logReport() {
