@@ -11,6 +11,19 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc3] - 2026-12-20
+
+### Fixed
+
+- Offsets are per game build. `Actor::mLevel` and `Actor::mDimension` both moved by 32
+  bytes at 1.26.60, and the package carried only the newer numbers, so on 1.26.40 through
+  1.26.52 the mod would have read two fields that are not pointers and then dereferenced
+  them. That is the one failure in this mod that crashes rather than degrades, and it was
+  live on five of the nine supported builds.
+- The generated offset table was zeroed for every build, because the generator treated an
+  offset as unavailable unless it named the build in a `versions` list it does not have.
+  Offsets now always carry their value.
+
 ## [0.1.0-rc2] - 2026-12-20
 
 ### Added
@@ -60,6 +73,7 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc2...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc3...develop
+[0.1.0-rc3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc3
 [0.1.0-rc2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc2
 [0.1.0-rc1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc1

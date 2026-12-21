@@ -113,8 +113,9 @@ def version_fingerprint(signatures: list[dict], offsets: list[dict], version: st
         (entry["id"],) + (pattern_for(entry, version) if available(entry, version) else ("", 0))
         for entry in signatures
     )
-    values = tuple(offset_value(entry, version) if available(entry, version) else 0
-                   for entry in offsets)
+    # Offsets are always present; whether they are used depends on the signature that
+    # reads them, not on the offset itself.
+    values = tuple(offset_value(entry, version) for entry in offsets)
     return patterns, values
 
 

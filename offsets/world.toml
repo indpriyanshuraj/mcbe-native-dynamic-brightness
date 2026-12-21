@@ -1,22 +1,57 @@
-# Only the offsets this mod reads. Nothing else from the game SDK is vendored.
-
-[[offset]]
-namespace = "Actor"
-name = "mDimension"
-value = 480          # 0x1E0
-type = "pointer"
-notes = "Actor -> Dimension. Also used by freelook and weatherchanger upstream."
+# Only the offsets this mod reads, per game build.
+#
+# Read from the BedrockTools commit that added support for each build. Actor moved at
+# 1.26.60: mLevel and mDimension both shifted by 32 bytes, so a single set of numbers
+# would read the wrong memory on everything older.
+#
+#   1.26.40 - 1.26.52   mLevel 464 (0x1D0)   mDimension 448 (0x1C0)
+#   1.26.60 - 1.26.71   mLevel 496 (0x1F0)   mDimension 480 (0x1E0)
+#
+# Dimension::mBlockSource has not moved at all across the supported range.
 
 [[offset]]
 namespace = "Actor"
 name = "mLevel"
-value = 496          # 0x1F0
+value = 496          # 0x1F0, 1.26.60 and newer
 type = "pointer"
 notes = "Actor -> Level, the argument the day tick function expects."
+
+[offset.overrides."1.26.40"]
+value = 464
+[offset.overrides."1.26.44"]
+value = 464
+[offset.overrides."1.26.45"]
+value = 464
+[offset.overrides."1.26.50"]
+value = 464
+[offset.overrides."1.26.51"]
+value = 464
+[offset.overrides."1.26.52"]
+value = 464
+
+[[offset]]
+namespace = "Actor"
+name = "mDimension"
+value = 480          # 0x1E0, 1.26.60 and newer
+type = "pointer"
+notes = "Actor -> Dimension. Also used by freelook and weatherchanger upstream."
+
+[offset.overrides."1.26.40"]
+value = 448
+[offset.overrides."1.26.44"]
+value = 448
+[offset.overrides."1.26.45"]
+value = 448
+[offset.overrides."1.26.50"]
+value = 448
+[offset.overrides."1.26.51"]
+value = 448
+[offset.overrides."1.26.52"]
+value = 448
 
 [[offset]]
 namespace = "Dimension"
 name = "mBlockSource"
-value = 208          # 0xD0
+value = 208          # 0xD0, unchanged across the supported range
 type = "pointer"
 notes = "Dimension -> BlockSource, the argument for BlockSourceGetDimensionId."
