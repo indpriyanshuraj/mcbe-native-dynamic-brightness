@@ -120,10 +120,11 @@ std::string schemaJson() {
     auto help = node("brightness_help", "How Brightness Works", "brightness",
                      ConfigControlTypeV2::Info);
     help.key.clear();
-    help.description = "A light level forced into the game's light getter, from 0 to 15. "
-                       "15 is exactly what the game would do on its own. Every step below 15 "
-                       "makes the world dimmer than vanilla would be, and 0 is pitch black. "
-                       "Used wherever the clock is not followed.";
+    help.description = "The light level this mod forces into the game's light getter, from "
+                       "0 to 15. 15 is fully lit everywhere; every step down is dimmer, and 0 "
+                       "is black. This replaces the game's own per-block lighting, so there is "
+                       "no setting here that reproduces it - turn the mod off for that. Used "
+                       "wherever the clock is not followed.";
     schema.node(std::move(help));
 
     const auto addSlider = [&](const char* key, const char* title, const char* description) {
@@ -136,11 +137,11 @@ std::string schemaJson() {
         schema.node(std::move(slider));
     };
     addSlider("brightOverworld", "Overworld",
-              "Brightness in the Overworld. Below 15 is dimmer than vanilla; 0 is black.");
+              "Brightness in the Overworld. 15 is fully lit, 0 is black.");
     addSlider("brightNether", "Nether",
-              "Brightness in the Nether. Below 15 is dimmer than vanilla; 0 is black.");
+              "Brightness in the Nether. 15 is fully lit, 0 is black.");
     addSlider("brightEnd", "The End",
-              "Brightness in the End. Below 15 is dimmer than vanilla; 0 is black.");
+              "Brightness in the End. 15 is fully lit, 0 is black.");
     addSlider("brightCustom", "Custom",
               "For dimensions this mod can identify but does not recognise by name, such as "
               "one added by another mod.");
@@ -169,8 +170,8 @@ std::string schemaJson() {
     night.maxValue = "15";
     night.step = "0.5";
     setCurrent(night, number("nightStrength"));
-    night.description = "Brightness reached at deep night. The fade travels between the "
-                        "dimension's own value and this one.";
+    night.description = "Brightness reached at deep night. The fade travels from the "
+                        "dimension's own value to this one, so lower means a darker night.";
     night.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
     schema.node(std::move(night));
 

@@ -8,12 +8,14 @@ Brightness is a **light level**, not a multiplier, and it runs from **0 to 15**.
 
 | Value | What you see |
 |---|---|
-| 15 | Exactly what the game does on its own |
-| 12, 10, 8 … | Dimmer than vanilla. Each step down is a visible change |
-| 0 | Pitch black |
+| 15 | Fully lit — no shade anywhere |
+| 12, 10, 8 … | Dimmer, each step visible |
+| 0 | Black |
 
-Lowering a value below 15 makes the world darker than vanilla would be, which is the point
-of a dimmer. Nothing is clamped away: the whole range applies.
+The mod **replaces** the game's own light rather than adding to it, so no value here
+reproduces the game's normal per-block lighting and shading. That is what you get by
+turning the mod off. Think of the slider as "how much light to force", not "how close to
+default".
 
 | Setting | Range | Default | What it does |
 |---|---|---|---|
@@ -29,9 +31,9 @@ cannot read the dimension at all. One is a place; the other is a missing answer.
 them apart means a broken read does not silently apply a setting you chose for a modded
 dimension.
 
-At 15 the mod writes the game's original code back byte for byte, so at 15 it is doing
-nothing at all. If every dimension ends up on Unknown, the mod is not detecting dimensions
-on your game build — the log says which signature is missing.
+At 15 the mod still writes its own instruction, but the value it returns is the maximum the
+game accepts, so the result looks fully lit. If every dimension ends up on Unknown, the mod
+is not detecting dimensions on your game build — the log says which signature is missing.
 
 ## Adaptive
 
@@ -48,7 +50,7 @@ The fade travels between the dimension's own brightness and Night Brightness, so
 value below the day value is what makes a fade visible.
 
 The fade runs inside the dark window, so it finishes before deep night and starts again
-before sunrise. It never goes below 2, and it never jumps — a 50 second fade changes the
+before sunrise. It never jumps — a 50 second fade changes the
 value about 27 times.
 
 Turning a dimension's chip off means the clock is ignored there and that dimension's

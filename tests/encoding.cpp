@@ -49,9 +49,11 @@ int runEncodingChecks() {
     check(nightFactor(-1, 1000) == 0.0f, "unset clock is day");
     check(nightFactor(18000, 0) == 1.0f, "zero ramp is a switch");
 
-    // Effective strength: day is 0, night reaches the configured value.
+    // Effective strength: the day value is the dimension's own brightness, and the fade
+    // runs from it to the night value. It used to return 0 as a "not night" signal, which
+    // became pitch black once 0 was inside the range.
     const float day = effectiveStrength(true, true, true, 8.0f, 15.0f, 50, 6000);
-    check(day == 0.0f, "adaptive by day leaves the game alone");
+    check(day == 8.0f, "adaptive by day is the dimension's own value, not zero");
     const float night = effectiveStrength(true, true, true, 8.0f, 15.0f, 50, 18000);
     check(night == 15.0f, "adaptive at night reaches night brightness");
     check(effectiveStrength(true, false, true, 8.0f, 15.0f, 50, 18000) == 8.0f,

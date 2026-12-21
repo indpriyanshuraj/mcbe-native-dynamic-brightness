@@ -11,13 +11,15 @@
 namespace dynbright::encoding {
 
 // The stub the module ships, and the value it returns: 1000.0f.
+// The light value the original fullbright stub returned. It is a maximum, not a neutral:
+// the patched getter replaces the game's own light rather than adding to it, so this is
+// "everything fully lit", not "what the game would have done".
 inline constexpr std::uint32_t StockLightWord = 0x52A88F40u;
 inline constexpr float StockLight = 1000.0f;
 
-// The dimmest value written. A patched getter replaces the light value instead of
-// adding to it, so anything below this renders darker than the vanilla sky.
-// 0 is pitch black and 15 is the game's own brightness, so the whole range is usable:
-// below 15 the world is dimmer than vanilla, which is the point of a dimmer.
+// The scale runs from black to fully lit. 15 is the maximum, 0 is no light at all, and
+// every step between is dimmer than the one above it. There is no value that reproduces
+// the game's own per-block lighting: that is what disabling the mod gives you.
 inline constexpr float MinStrength = 0.0f;
 inline constexpr float MaxStrength = 15.0f;
 // Night can reach the floor: with 0 available the fade has the whole range to travel.
@@ -72,11 +74,13 @@ inline constexpr int NightEnd = 23000;
                                                 int dayTicks) noexcept {
     if (!adaptive || !clockAvailable) return fallback;
     if (!daylightApplies) return fallback;
+    // Day is the dimension's own value, deep night is the night value, and the ramp runs
+    // between them. Day used to return 0 as a "not night" signal, which was harmless while
+    // 0 was out of range and became pitch black the moment 0 became a real brightness.
     const float factor = nightFactor(dayTicks, rampSeconds * 20);
-    if (factor <= 0.0f) return 0.0f;
+    const float day = std::clamp(fallback, MinStrength, MaxStrength);
     const float night = std::clamp(nightStrength, MinNightStrength, MaxStrength);
-    const float floor = std::min(MinStrength, night);
-    return quantiseStrength(floor + (night - floor) * factor);
+    return quantiseStrength(day + (night - day) * factor);
 }
 
 }  // namespace dynbright::encoding

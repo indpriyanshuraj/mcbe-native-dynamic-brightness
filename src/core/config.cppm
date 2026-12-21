@@ -70,6 +70,8 @@ Settings load(const std::filesystem::path& file) {
     settings.dimEnd = readFlag(json, "dimEnd", settings.dimEnd);
     settings.dimCustom = readFlag(json, "dimCustom", settings.dimCustom);
     settings.dimUnknown = readFlag(json, "dimUnknown", settings.dimUnknown);
+    settings.logToLogcat = readFlag(json, "logToLogcat", settings.logToLogcat);
+    settings.logToFile = readFlag(json, "logToFile", settings.logToFile);
     return clamp(settings);
 }
 
@@ -89,6 +91,8 @@ std::string toJson(const Settings& settings) {
         {"dimEnd", settings.dimEnd},
         {"dimCustom", settings.dimCustom},
         {"dimUnknown", settings.dimUnknown},
+        {"logToLogcat", settings.logToLogcat},
+        {"logToFile", settings.logToFile},
     };
     return json.dump(2);
 }

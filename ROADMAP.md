@@ -22,6 +22,8 @@ unticked means not done, with the reason in the line.
 - [x] Keybind that toggles the same state as the module and the button
 - [ ] Adaptive fade seen working on a phone
 - [ ] Per-dimension switching confirmed by walking through a portal
+- [ ] The tick hook seen reading the local player's dimension, not another actor's, with
+      entities and players spread across dimensions
 - [ ] Keybind and both reset buttons tried on a phone
 
 ## Before v1.0.0

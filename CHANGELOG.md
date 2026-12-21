@@ -11,6 +11,30 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc13] - 2026-12-21
+
+### Fixed
+
+- Adaptive brightness turned daytime pitch black. `effectiveStrength` returned 0 during the
+  day as a "not night" signal, which was harmless while 0 was outside the range and became
+  a real brightness the moment the floor was lowered. The day value is now the dimension's
+  own brightness and the fade runs from it to the night value, which is what the slider
+  always implied.
+- The logging switches were half-wired: `settingsFlag` had no case for either, so the menu
+  showed them off whatever the file said, and `config.cppm` never read or wrote them, so a
+  change was lost on restart.
+- `patch.cppm` ignored the result of restoring page protection after a write, which leaves a
+  code page writable and says nothing. It now reports failure.
+
+### Changed
+
+- 15 is described as **fully lit**, not as vanilla. It never was vanilla: the patched getter
+  returns the same maximum the original fullbright stub did, and the game's own per-block
+  lighting is only reachable by turning the mod off. The README, the settings page, the
+  menu and the homepage now say that.
+- README: supported builds corrected to 1.26.40 through 1.26.71, and the status line now
+  says what has actually been confirmed on a device rather than that nothing has.
+
 ## [0.1.0-rc12] - 2026-12-21
 
 ### Changed
@@ -243,7 +267,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc12...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc13...develop
+[0.1.0-rc13]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc13
 [0.1.0-rc12]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc12
 [0.1.0-rc11]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc11
 [0.1.0-rc10]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc10

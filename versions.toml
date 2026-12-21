@@ -11,7 +11,7 @@
 # and 1.26.71. Fullbright changed twice, Time changed twice, NormalTick once.
 #
 # BlockSourceGetDimensionId first appears at 1.26.70. On older builds brightness still
-# applies from the Custom value; the module just cannot tell dimensions apart.
+# applies from the Unknown value; the module just cannot tell dimensions apart.
 #
 # None of this has been confirmed on a device. The provenance is BedrockTools' own
 # verification, and the first device run is what turns it into ours.

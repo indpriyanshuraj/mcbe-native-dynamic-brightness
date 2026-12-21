@@ -178,6 +178,8 @@ bool settingsFlag(const char* key) {
     if (name == "dimEnd") return g_settings.dimEnd;
     if (name == "dimCustom") return g_settings.dimCustom;
     if (name == "dimUnknown") return g_settings.dimUnknown;
+    if (name == "logToLogcat") return g_settings.logToLogcat;
+    if (name == "logToFile") return g_settings.logToFile;
     return false;
 }
 

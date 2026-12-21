@@ -42,7 +42,11 @@ bool write(void* target, const void* data, std::size_t size) noexcept {
     }
     std::memcpy(target, data, size);
     __builtin___clear_cache(static_cast<char*>(target), static_cast<char*>(target) + size);
-    ::mprotect(reinterpret_cast<void*>(base), rounded, PROT_READ | PROT_EXEC);
+    // Left writable if this fails, which is a real hazard rather than a cosmetic one, so
+    // the caller is told instead of it passing silently.
+    if (::mprotect(reinterpret_cast<void*>(base), rounded, PROT_READ | PROT_EXEC) != 0) {
+        return false;
+    }
     return true;
 }
 
