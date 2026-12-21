@@ -1,12 +1,14 @@
 name: Pages
 
-# Builds the docs site and publishes it to the gh-pages branch, which Pages serves.
+# Builds the docs site and publishes it into site/ on main, which Pages serves.
 #
-# Plain git rather than the Pages actions on purpose: actions/upload-pages-artifact uses
-# actions/upload-artifact by tag internally, and this repository requires every action to
-# be pinned to a full commit SHA, so the action is refused before it runs.
+# Two constraints shape this:
+#   - the main ruleset requires signed commits, so the publish goes through the Git Data
+#     API rather than git, because API commits are signed by GitHub;
+#   - every action must be pinned to a full commit SHA, and actions/upload-pages-artifact
+#     uses actions/upload-artifact by tag internally, so the Pages actions cannot be used.
 #
-# Needs Pages enabled with "Deploy from a branch" -> gh-pages -> / (root).
+# Pages must be set to "Deploy from a branch" -> main -> /site.
 
 on:
   push:
@@ -14,6 +16,7 @@ on:
     paths:
       - "docs/**"
       - "website/**"
+      - "scripts/publish_site.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -32,7 +35,7 @@ jobs:
       run:
         working-directory: website
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "20"
@@ -43,17 +46,12 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Publish dist to gh-pages
-        working-directory: website/dist
+      - name: Publish site/ to main
+        working-directory: .
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          # .nojekyll so Pages serves the files as they are, including ones starting with _
-          touch .nojekyll
-          # This repository uses SHA-256 object format, so the scratch repo must too
-          git init --object-format=sha256 -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "docs: publish site from ${GITHUB_SHA:0:7}"
-          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+          touch website/dist/.nojekyll
+          python3 scripts/publish_site.py --dist website/dist --target site --branch main \
+            --message "docs: publish the site from ${GITHUB_SHA:0:7}"
