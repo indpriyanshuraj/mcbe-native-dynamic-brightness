@@ -54,6 +54,7 @@ def default_config(root: Path) -> str:
         "brightOverworld", "brightNether", "brightEnd", "brightCustom", "brightUnknown",
         "adaptive", "nightStrength", "fadeSeconds",
         "dimOverworld", "dimNether", "dimEnd", "dimCustom", "dimUnknown",
+        "logToLogcat", "logToFile",
     )}
     ordered = {"schema": 1, **ordered}
     return json.dumps(ordered, indent=2) + "\n"

@@ -146,6 +146,13 @@ std::string schemaJson() {
               "dimension ends up on this value, the mod is not detecting dimensions on your "
               "game build.");
 
+    auto resetBrightness = node("resetBrightness", "Reset Brightness", "brightness",
+                                ConfigControlTypeV2::Button);
+    resetBrightness.description = "Puts every dimension back to 15. Does not touch the "
+                                  "adaptive options.";
+    resetBrightness.actionValue = "true";
+    schema.node(std::move(resetBrightness));
+
     auto adaptive = node("adaptive", "Adaptive Brightness", "adaptive",
                          ConfigControlTypeV2::Toggle);
     setCurrent(adaptive, flag("adaptive"));
@@ -193,11 +200,30 @@ std::string schemaJson() {
     };
     schema.node(std::move(dims));
 
+    auto logcat = node("logToLogcat", "Log to logcat", "developer", ConfigControlTypeV2::Toggle);
+    setCurrent(logcat, flag("logToLogcat"));
+    logcat.description = "Writes to Android's log, which a launcher log viewer only shows "
+                         "once it stops filtering to its own process. Off silences it.";
+    schema.node(std::move(logcat));
+
+    auto logFile = node("logToFile", "Log to file", "developer", ConfigControlTypeV2::Toggle);
+    setCurrent(logFile, flag("logToFile"));
+    logFile.description = "Writes DynamicBrightness.log next to config.json. This is the one "
+                          "you can read on the phone.";
+    schema.node(std::move(logFile));
+
     auto diagnostics = node("diagnostics", "Game Signatures", "developer",
                             ConfigControlTypeV2::Info);
     diagnostics.key.clear();
     diagnostics.description = dynbright::host::diagnosticsText();
     schema.node(std::move(diagnostics));
+
+    auto resetAll = node("resetAll", "Reset All Settings", "developer",
+                         ConfigControlTypeV2::Button);
+    resetAll.description = "Puts every setting back to its default, including the adaptive "
+                           "options and these logging switches.";
+    resetAll.actionValue = "true";
+    schema.node(std::move(resetAll));
 
     auto keybind = node("keybind", "Toggle Keybind", "control", ConfigControlTypeV2::Keybind);
     keybind.description = "A key that turns the brightness change on and off.";

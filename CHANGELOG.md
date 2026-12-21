@@ -11,6 +11,25 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc10] - 2026-12-21
+
+### Added
+
+- Logging switches in Developer options: "Log to logcat" and "Log to file", both on by
+  default. The file is the only one readable on the phone today; logcat is kept because it
+  will work the day the launcher stops filtering its viewer to its own process.
+- "Reset Brightness" on the brightness page, which puts every dimension back to 15 without
+  touching the adaptive options.
+- "Reset All Settings" in Developer options, which restores every default including the
+  logging switches.
+
+### Changed
+
+- `tick.hpp` is now `dynbright.tick`, a module with `tick.cpp` as its implementation unit.
+  Two headers remain, both deliberately: `include/dynbright/*.hpp` are shared with the host
+  tests, which cannot use modules under this build, and `src/host/bridge.hpp` is the seam
+  to the optional ui layer.
+
 ## [0.1.0-rc9] - 2026-12-21
 
 ### Fixed
@@ -192,7 +211,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc9...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc10...develop
+[0.1.0-rc10]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc10
 [0.1.0-rc9]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc9
 [0.1.0-rc8]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc8
 [0.1.0-rc7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc7

@@ -33,6 +33,10 @@ struct Settings {
     bool dimEnd = false;
     bool dimCustom = true;
     bool dimUnknown = true;
+    // Diagnostics. Both default on: a log nobody can read is worse than a log that is
+    // written twice, and the file is the only one a phone user can reach.
+    bool logToLogcat = true;
+    bool logToFile = true;
 };
 
 // Rejects anything that is not wholly a finite number, so a malformed value is
@@ -108,5 +112,18 @@ inline bool applyKey(Settings& settings, std::string_view key, std::string_view 
     settings = clamp(settings);
     return true;
 }
+
+// The brightness keys only, so "reset" on one page does not touch the others.
+inline void resetBrightness(Settings& settings) {
+    const Settings defaults;
+    settings.brightOverworld = defaults.brightOverworld;
+    settings.brightNether = defaults.brightNether;
+    settings.brightEnd = defaults.brightEnd;
+    settings.brightCustom = defaults.brightCustom;
+    settings.brightUnknown = defaults.brightUnknown;
+}
+
+// Everything, including the adaptive options and the diagnostics switches.
+inline void resetAll(Settings& settings) { settings = Settings{}; }
 
 }  // namespace dynbright::config

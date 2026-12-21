@@ -1,5 +1,10 @@
 // The only game hook in the project. Everything downstream consumes the callback, so a
 // failed install costs adaptive mode and per-dimension selection, nothing else.
+//
+// Implementation unit of dynbright.tick: the module declaration comes after the global
+// module fragment, which is where every include has to live.
+
+module;
 
 #include <pl/Logger.hpp>
 #include <pl/memory/Hook.hpp>
@@ -8,7 +13,8 @@
 #include <cstdint>
 
 #include "dynbright/encoding.hpp"
-#include "tick.hpp"
+
+module dynbright.tick;
 
 import dynbright.signatures;
 

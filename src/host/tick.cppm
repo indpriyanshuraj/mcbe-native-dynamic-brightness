@@ -1,8 +1,10 @@
-#pragma once
+module;
 
 #include <pl/Logger.hpp>
 
-namespace dynbright::host {
+export module dynbright.tick;
+
+export namespace dynbright::host {
 
 // dayTicks -1 and clockAvailable false mean the clock could not be read;
 // dimensionId -1 means the dimension could not be read.

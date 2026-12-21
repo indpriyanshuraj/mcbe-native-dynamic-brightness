@@ -14,7 +14,6 @@
 
 #include "bridge.hpp"
 #include "dynbright/settings.hpp"
-#include "tick.hpp"
 #include "version_gen.hpp"
 
 #if defined(DYNB_WITH_UI)
@@ -26,6 +25,7 @@ void attach(pl::mod::ModContext& context);
 import dynbright.brightness;
 import dynbright.config;
 import dynbright.signatures;
+import dynbright.tick;
 
 namespace {
 
@@ -40,6 +40,7 @@ std::string g_diagnostics = "not loaded yet";
 // and the mod lives in the game's process. So every line also goes to a file next to the
 // config, which a user can open without a computer.
 void logToFile(const char* level, const std::string& text) {
+    if (!g_settings.logToFile) return;
     if (g_configPath.empty()) return;
     std::error_code ignored;
     const auto path = g_configPath.parent_path() / "DynamicBrightness.log";
@@ -51,17 +52,17 @@ void logToFile(const char* level, const std::string& text) {
 }
 
 void logInfo(const std::string& text) {
-    if (g_logger) g_logger->info("{}", text);
+    if (g_logger && g_settings.logToLogcat) g_logger->info("{}", text);
     logToFile("I", text);
 }
 
 void logWarn(const std::string& text) {
-    if (g_logger) g_logger->warn("{}", text);
+    if (g_logger && g_settings.logToLogcat) g_logger->warn("{}", text);
     logToFile("W", text);
 }
 
 void logError(const std::string& text) {
-    if (g_logger) g_logger->error("{}", text);
+    if (g_logger && g_settings.logToLogcat) g_logger->error("{}", text);
     logToFile("E", text);
 }
 
@@ -93,7 +94,7 @@ void logSummary() {
     line += address;
     // Warn, not info: a launcher log viewer that hides info would hide exactly the line
     // needed to diagnose the mod. It is one line, and it is the one worth seeing.
-    if (g_logger) g_logger->warn("{}", line);
+    if (g_logger && g_settings.logToLogcat) g_logger->warn("{}", line);
     logToFile("W", line);
 }
 
@@ -189,6 +190,18 @@ void setEnabled(bool enabled) {
 }
 
 void setConfigValue(const char* key, const char* value) {
+    if (key != nullptr) {
+        const std::string_view name{key};
+        if (name == "resetBrightness" || name == "resetAll") {
+            if (name == "resetAll") dynbright::config::resetAll(g_settings);
+            else dynbright::config::resetBrightness(g_settings);
+            g_controller.configure(g_settings);
+            g_controller.update(-1, -1, false);
+            dynbright::config::save(g_configPath, g_settings);
+            logWarn(std::string("settings reset: ") + std::string(name));
+            return;
+        }
+    }
     if (key == nullptr || value == nullptr) return;
     // applyKey clamps, so the menu cannot push a value the file loader would reject.
     if (!dynbright::config::applyKey(g_settings, key, value)) {
