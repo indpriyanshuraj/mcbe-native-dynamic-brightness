@@ -32,7 +32,8 @@ mutation($input: CreateCommitOnBranchInput!) {
 }
 """
 
-MANIFEST = ".published"
+# Kept outside the published folder: docs/ is served, and the manifest is nobody's business.
+MANIFEST = ".publish-manifest"
 
 
 def graphql(payload: dict) -> dict:
@@ -55,10 +56,10 @@ def gh(*args: str) -> dict:
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
 
-def previous_publish(repository: str, target: str) -> set[str]:
+def previous_publish(repository: str) -> set[str]:
     """What the last publish wrote, from the manifest it left behind."""
     try:
-        blob = gh(f"repos/{repository}/contents/{target}/{MANIFEST}?ref=main")
+        blob = gh(f"repos/{repository}/contents/{MANIFEST}?ref=main")
     except SystemExit:
         return set()
     content = base64.b64decode(blob["content"]).decode()
@@ -99,11 +100,11 @@ def main() -> int:
     # The manifest lists exactly what this script wrote last time. Only those paths are
     # candidates for deletion, so the markdown sources sharing the folder are never
     # touched even though the build does not produce them.
-    previous = previous_publish(repository, args.target)
+    previous = previous_publish(repository)
     deletions = [{"path": path} for path in sorted(previous - published)]
 
     additions.append({
-        "path": f"{args.target}/{MANIFEST}",
+        "path": MANIFEST,
         "contents": base64.b64encode(
             ("\n".join(sorted(published)) + "\n").encode()
         ).decode(),
