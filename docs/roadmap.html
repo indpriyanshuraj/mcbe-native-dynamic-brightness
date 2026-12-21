@@ -9,7 +9,7 @@
 <link rel="icon" type="image/png" href="./favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="theme-color" content="#16161b">
-  <link rel="stylesheet" crossorigin href="./assets/style-BcBks8zg.css">
+  <link rel="stylesheet" crossorigin href="./assets/style-CUB7ehqE.css">
 </head>
 <body>
 <header class="top">
@@ -18,48 +18,48 @@
 </header>
 <main>
 <h1>Roadmap</h1>
-<p>What is in, what is next, and what is deliberately out. Versions are intentions, not
-promises; anything here can move if a device run says something more urgent.</p>
-<h2>0.1.0 — the first release candidate</h2>
+<p>A checklist rather than a set of promises. Ticked means done and in a published build;
+unticked means not done, with the reason in the line.</p>
+<h2>Verified on a device</h2>
 <ul>
-<li>Brightness per dimension, adaptive day/night with a configurable fade, dimension chips.</li>
-<li>Nine supported game builds (1.26.40 through 1.26.71) with real per-version patterns,
-read from the BedrockTools commits that added them.</li>
-<li>Build identification with a reported confidence and source, a deduplicated pattern
-catalogue, and address verification before anything is written.</li>
-<li>Two artifacts: a bare <code>.so</code> with no menu, and an <code>.mcmod</code> with one.</li>
-<li>Host tests for the arithmetic and every settings path.</li>
+<li><input checked="" disabled="" type="checkbox"> The patch applies and brightness changes with the slider</li>
+<li><input checked="" disabled="" type="checkbox"> The toggle module turns the change on and off</li>
+<li><input checked="" disabled="" type="checkbox"> The overlay button switches it, and its icon reflects the state</li>
+<li><input checked="" disabled="" type="checkbox"> The settings module appears in the mod menu</li>
 </ul>
-<h2>0.1.1 — what a device run turns up</h2>
+<h2>Built, waiting on a device run</h2>
 <ul>
-<li>Whatever the first real test reports. Nothing else goes in until that exists.</li>
-<li>Known gaps to close here: the menu opens on schema defaults instead of the saved
-values, and there is no overlay button or keybind yet.</li>
+<li><input checked="" disabled="" type="checkbox"> Adaptive brightness: fades over 0 to 50 seconds at sunset and before sunrise</li>
+<li><input checked="" disabled="" type="checkbox"> Per-dimension values, including a separate Custom and Unknown</li>
+<li><input checked="" disabled="" type="checkbox"> Brightness from 0 to 15, with 15 matching vanilla exactly</li>
+<li><input checked="" disabled="" type="checkbox"> Nine game builds, 1.26.40 through 1.26.71, with per-build patterns and offsets</li>
+<li><input checked="" disabled="" type="checkbox"> <code>config.json</code> shipped in the package and kept in step with the menu</li>
+<li><input checked="" disabled="" type="checkbox"> A log file beside the config, plus switches for the file and for logcat</li>
+<li><input checked="" disabled="" type="checkbox"> Reset for brightness alone, and for every setting</li>
+<li><input checked="" disabled="" type="checkbox"> Keybind that toggles the same state as the module and the button</li>
+<li><input disabled="" type="checkbox"> Adaptive fade seen working on a phone</li>
+<li><input disabled="" type="checkbox"> Per-dimension switching confirmed by walking through a portal</li>
+<li><input disabled="" type="checkbox"> Keybind and both reset buttons tried on a phone</li>
 </ul>
-<h2>0.2.0 — usable by someone who did not build it</h2>
+<h2>Before v1.0.0</h2>
 <ul>
-<li>A docs site, one page per setting, generated from the same schema the mod ships so the
-two cannot drift.</li>
-<li>Manual version override in <code>config.json</code> for debugging, falling back to automatic
-identification when the named build does not resolve.</li>
-<li>Overlay button and keybind.</li>
-<li>Issue and project automation: every issue and pull request lands on the board with its
-area and priority already set.</li>
+<li><input disabled="" type="checkbox"> Screenshots in <code>showcase/</code>, so the site shows the mod rather than describing it</li>
+<li><input disabled="" type="checkbox"> A catalogue pull request to <code>liteldev.github.io</code> adding this repository</li>
+<li><input disabled="" type="checkbox"> Area, Priority and Target fields on the project board</li>
+<li><input disabled="" type="checkbox"> One build with every feature exercised in the same session</li>
+<li><input disabled="" type="checkbox"> The first non-prerelease, once the three device checks above pass</li>
 </ul>
-<h2>1.0.0 — supported</h2>
+<h2>After v1.0.0</h2>
 <ul>
-<li>Config schema frozen: keys are added, never renamed.</li>
-<li>Stable releases get fixes; prereleases do not.</li>
-<li>An upgrade path tested from the previous stable.</li>
+<li><input disabled="" type="checkbox"> Profiles, so a setup can follow a world or a server</li>
+<li><input disabled="" type="checkbox"> A choice of fade curve</li>
+<li><input disabled="" type="checkbox"> Naming custom dimensions instead of calling them Custom</li>
 </ul>
-<h2>Deliberately out of scope</h2>
+<h2>Not planned</h2>
 <ul>
-<li>Anything that reveals what the game hides: invisible entities, entities through walls,
-other players&#39; data the game does not show.</li>
-<li>Telemetry, analytics, or any network call the user did not ask for.</li>
-<li>Bundling game assets.</li>
-<li>Supporting builds older than the ones BedrockTools has a verified signature set for.
-Guessing patterns is how mods start crashing on someone else&#39;s phone.</li>
+<li><input disabled="" type="checkbox"> Anything invisible or out-of-blocks. These are cheat-adjacent, and a mod that ships
+them stops being installable by people who want a dimmer.</li>
+<li><input disabled="" type="checkbox"> A second copy of the settings in another format. One file, one truth.</li>
 </ul>
 
 </main>
