@@ -100,10 +100,8 @@ void logSummary() {
 void logReport() {
     g_diagnostics.clear();
     for (const auto& entry : dynbright::signatures::report()) {
-        if (g_logger != nullptr) {
-            logInfo("signature {} -> {:#x} ({})", entry.id, entry.address,
-                           entry.resolved ? "ok" : "missing");
-        }
+        logInfo(fmt::format("signature {} -> {:#x} ({})", entry.id, entry.address,
+                            entry.resolved ? "ok" : "missing"));
         if (!g_diagnostics.empty()) g_diagnostics += "  \u00b7  ";
         g_diagnostics += entry.id;
         if (!entry.resolved) g_diagnostics += " missing";
