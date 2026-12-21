@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Changelog · Dynamic Brightness</title>
 <meta name="description" content="Per-dimension brightness and adaptive day/night for Minecraft Bedrock on Android.">
-<link rel="icon" href="./icon.png">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="./favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="theme-color" content="#16161b">
-  <link rel="stylesheet" crossorigin href="./assets/style-FDgNY2ES.css">
+  <link rel="stylesheet" crossorigin href="./assets/style-Bp8ZUpmt.css">
 </head>
 <body>
 <header class="top">
@@ -22,7 +24,20 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 <p>Releases are cut from <code>main</code>. Each release section is generated from the
 <code>Unreleased</code> block below, so entries belong under the heading that matches the
 change: <code>Added</code>, <code>Changed</code>, <code>Deprecated</code>, <code>Removed</code>, <code>Fixed</code>, <code>Security</code>.</p>
-<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc3...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc4...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc4">0.1.0-rc4</a> - 2026-12-21</h2>
+<h3>Fixed</h3>
+<ul>
+<li>The module was missing from the mod menu whenever anything failed to resolve. <code>load()</code>
+registered the menu after its early returns, so on a build where the light getter did
+not match, the module never appeared at all - which is precisely when a user needs to
+see why. Registration now happens before anything can fail.</li>
+<li>The menu opened on schema defaults instead of the saved settings, so a <code>config.json</code>
+saying 4 displayed as 15. The launcher has no API to push values into a registered
+module, so each node&#39;s <code>defaultValue</code> now carries the value read from the file at
+registration.</li>
+<li>The module now registers as enabled by default, matching what it does when it loads.</li>
+</ul>
 <h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc3">0.1.0-rc3</a> - 2026-12-20</h2>
 <h3>Fixed</h3>
 <ul>
@@ -84,7 +99,7 @@ changelog.</li>
 </main>
 <footer>
   <p>Prerelease software. <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/blob/main/SUPPORT.md">No support commitment</a> while this is 0.x.</p>
-  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
+  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/">Catalogue</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
 </footer>
 </body>
 </html>
