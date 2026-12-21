@@ -17,11 +17,19 @@ const TITLES = {
   troubleshooting: "Troubleshooting",
 };
 
+// Pages rendered from files outside docs/, so the site never restates them.
+const EXTRA = [
+  { slug: "changelog", title: "Changelog", file: resolve(here, "../../CHANGELOG.md") },
+  { slug: "roadmap", title: "Roadmap", file: resolve(here, "../../ROADMAP.md") },
+];
+
 const NAV = [
   ["index", "Home"],
   ["install", "Install"],
   ["settings", "Settings"],
   ["troubleshooting", "Troubleshooting"],
+  ["changelog", "Changelog"],
+  ["roadmap", "Roadmap"],
 ];
 
 function layout({ title, body, active }) {
@@ -39,6 +47,7 @@ function layout({ title, body, active }) {
 <title>${title} · Dynamic Brightness</title>
 <meta name="description" content="Per-dimension brightness and adaptive day/night for Minecraft Bedrock on Android.">
 <link rel="icon" href="./icon.png">
+<meta name="theme-color" content="#16161b">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
@@ -71,12 +80,24 @@ async function main() {
     const html = layout({
       title,
       active: slug,
-      body: `<h1>${title}</h1>\n${marked.parse(source, { mangle: false, headerIds: false })}`,
+      body: marked.parse(source, { mangle: false, headerIds: false }),
     });
     await writeFile(join(outDir, `${slug}.html`), html);
     console.log(`  ${slug}.html`);
   }
-  console.log(`generated ${files.length - 1} page(s)`);
+
+  for (const page of EXTRA) {
+    const source = await readFile(page.file, "utf8");
+    const html = layout({
+      title: page.title,
+      active: page.slug,
+      body: marked.parse(source, { mangle: false, headerIds: false }),
+    });
+    await writeFile(join(outDir, `${page.slug}.html`), html);
+    console.log(`  ${page.slug}.html`);
+  }
+
+  console.log(`generated ${files.length - 1 + EXTRA.length} page(s)`);
 }
 
 await main();

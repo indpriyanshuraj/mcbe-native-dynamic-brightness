@@ -55,6 +55,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          touch website/dist/.nojekyll
           python3 scripts/publish_site.py --dist website/dist --target docs --branch main \
             --message "docs: publish the site from ${GITHUB_SHA:0:7} [skip ci]"
