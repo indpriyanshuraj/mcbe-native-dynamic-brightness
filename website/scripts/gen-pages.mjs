@@ -50,7 +50,9 @@ function layout({ title, body, active }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Dynamic Brightness</title>
 <meta name="description" content="Per-dimension brightness and adaptive day/night for Minecraft Bedrock on Android.">
-<link rel="icon" href="./icon.png">
+<link rel="icon" href="./favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="./favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <meta name="theme-color" content="#16161b">
 <link rel="stylesheet" href="/src/style.css">
 </head>
@@ -64,7 +66,7 @@ ${body}
 </main>
 <footer>
   <p>Prerelease software. <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/blob/main/SUPPORT.md">No support commitment</a> while this is 0.x.</p>
-  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
+  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/">Catalogue</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
 </footer>
 </body>
 </html>

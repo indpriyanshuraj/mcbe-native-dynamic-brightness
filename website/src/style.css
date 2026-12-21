@@ -126,3 +126,5 @@ footer p { margin: 6px 0; color: var(--muted); }
   text-decoration: none;
 }
 .button:hover { background: #ffe9a3; color: #16161b; }
+
+.secondary { margin: 14px 0 0; font-size: 0.92rem; }

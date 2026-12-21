@@ -5,12 +5,23 @@
 [![Status](https://img.shields.io/badge/status-pre--release-orange.svg)](#status)
 [![Minecraft](https://img.shields.io/badge/Minecraft%20Bedrock-1.26.71%20%C2%B7%201.26.70-62b47a.svg)](#requirements)
 [![Discussions](https://img.shields.io/badge/discussions-open-8a2be2.svg)](https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/discussions)
+[![Website](https://img.shields.io/badge/docs-website-ffd75e.svg)](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/)
+[![LeviMC](https://img.shields.io/badge/LeviMC-catalogue-4c8bf5.svg)](https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/)
 
 A native Android mod for Minecraft Bedrock that controls world brightness: a
 value per dimension, and an adaptive mode that follows the in-game clock instead
 of switching to full brightness the moment it gets dark.
 
 ![Dynamic Brightness](assets/banner.png)
+
+**Where to find it**
+
+| | |
+|---|---|
+| Website | <https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/> — install, settings and troubleshooting, written for people using the mod |
+| Downloads | [Releases](https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases) |
+| Catalogue | <https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/> |
+| Source | this repository |
 
 ## Status
 
@@ -72,8 +83,19 @@ truth, not a cache of it.
 
 ## Documentation
 
-A tutorial site comes after 0.2.0. Until then, the settings are described in the
-menu and in [CHANGELOG.md](CHANGELOG.md), and questions belong in
+The docs are published at
+**<https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/>**, built from
+`website/content/` at publish time:
+
+| Page | What it covers |
+|---|---|
+| [Install](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/install.html) | Which file to download, and where your settings live |
+| [Settings](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/settings.html) | Every setting, the ranges, and what the numbers mean |
+| [Troubleshooting](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/troubleshooting.html) | How to read the log, and what to send in a bug report |
+| [Changelog](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/changelog.html) | What changed in each release |
+| [Roadmap](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/roadmap.html) | What is planned, and what is deliberately not |
+
+Questions belong in
 [Discussions](https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/discussions).
 
 ## Project
