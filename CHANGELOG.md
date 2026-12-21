@@ -11,6 +11,20 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc4] - 2026-12-21
+
+### Fixed
+
+- The module was missing from the mod menu whenever anything failed to resolve. `load()`
+  registered the menu after its early returns, so on a build where the light getter did
+  not match, the module never appeared at all - which is precisely when a user needs to
+  see why. Registration now happens before anything can fail.
+- The menu opened on schema defaults instead of the saved settings, so a `config.json`
+  saying 4 displayed as 15. The launcher has no API to push values into a registered
+  module, so each node's `defaultValue` now carries the value read from the file at
+  registration.
+- The module now registers as enabled by default, matching what it does when it loads.
+
 ## [0.1.0-rc3] - 2026-12-20
 
 ### Fixed
@@ -73,7 +87,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc3...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc4...develop
+[0.1.0-rc4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc4
 [0.1.0-rc3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc3
 [0.1.0-rc2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc2
 [0.1.0-rc1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc1

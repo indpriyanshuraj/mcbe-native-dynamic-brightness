@@ -70,6 +70,31 @@ namespace dynbright::host {
 
 const char* diagnosticsText() { return g_diagnostics.c_str(); }
 
+float settingsNumber(const char* key) {
+    if (key == nullptr) return 0.0f;
+    const std::string_view name{key};
+    if (name == "brightOverworld") return g_settings.brightOverworld;
+    if (name == "brightNether") return g_settings.brightNether;
+    if (name == "brightEnd") return g_settings.brightEnd;
+    if (name == "brightCustom") return g_settings.brightCustom;
+    if (name == "brightUnknown") return g_settings.brightUnknown;
+    if (name == "nightStrength") return g_settings.nightStrength;
+    if (name == "fadeSeconds") return static_cast<float>(g_settings.fadeSeconds);
+    return 0.0f;
+}
+
+bool settingsFlag(const char* key) {
+    if (key == nullptr) return false;
+    const std::string_view name{key};
+    if (name == "adaptive") return g_settings.adaptive;
+    if (name == "dimOverworld") return g_settings.dimOverworld;
+    if (name == "dimNether") return g_settings.dimNether;
+    if (name == "dimEnd") return g_settings.dimEnd;
+    if (name == "dimCustom") return g_settings.dimCustom;
+    if (name == "dimUnknown") return g_settings.dimUnknown;
+    return false;
+}
+
 void setEnabled(bool enabled) {
     g_controller.setActive(enabled);
     if (!enabled) g_controller.restoreNow();
@@ -107,6 +132,13 @@ public:
                        dynbright::signatures::sourceName(),
                        dynbright::signatures::resolvedCount(),
                        dynbright::signatures::report().size());
+#if defined(DYNB_WITH_UI)
+        // Registered before anything can fail: a module that is missing from the menu
+        // cannot explain itself, and the diagnostics row is the only place a user sees
+        // which signature did not resolve.
+        dynbright::ui::attach(context);
+#endif
+
         if (dynbright::signatures::lightGetter() == 0) {
             g_logger->error("light getter signature not resolved, module stays inactive");
             return true;
@@ -125,9 +157,6 @@ public:
         g_logger->info("Dynamic Brightness {} for Minecraft {} loaded: Overworld {:.1f}, adaptive {}",
                        dynbright::version::Version, dynbright::version::MinecraftSupported,
                        g_settings.brightOverworld, g_settings.adaptive ? "on" : "off");
-#if defined(DYNB_WITH_UI)
-        dynbright::ui::attach(context);
-#endif
         return true;
     }
 

@@ -13,6 +13,12 @@ void setEnabled(bool enabled);
 // diagnostics row. Never empty: it says "unknown" before the first load.
 const char* diagnosticsText();
 
+// The saved value for a key, so the menu opens on what the file says rather than on the
+// schema's defaults. The launcher has no API to push values in, so they arrive as each
+// node's defaultValue at registration.
+float settingsNumber(const char* key);
+bool settingsFlag(const char* key);
+
 // Called by the menu for a settings change. Values arrive as strings because
 // that is what the launcher sends; parsing and clamping happen in the host.
 void setConfigValue(const char* key, const char* value);
