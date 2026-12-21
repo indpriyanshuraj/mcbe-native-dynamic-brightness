@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install · Dynamic Brightness</title>
+<meta name="description" content="Per-dimension brightness and adaptive day/night for Minecraft Bedrock on Android.">
+<link rel="icon" href="./icon.png">
+  <link rel="stylesheet" crossorigin href="./assets/style-FDgNY2ES.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html"><img src="./icon.png" alt="" width="28" height="28">Dynamic Brightness</a>
+  <nav><a href="./index.html">Home</a><a href="./install.html" aria-current="page">Install</a><a href="./settings.html">Settings</a><a href="./troubleshooting.html">Troubleshooting</a></nav>
+</header>
+<main>
+<h1>Install</h1>
+<h1>Install</h1>
+<h2>Which file</h2>
+<p>Two files are attached to every release. They are the same mod.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>DynamicBrightness.mcmod</code></td>
+<td>Your launcher installs mod packages. Carries the icon, name and version, and includes the settings menu.</td>
+</tr>
+<tr>
+<td><code>libDynamicBrightness.so</code></td>
+<td>Your launcher loads a library directly. No metadata and no menu: settings come from a config file.</td>
+</tr>
+</tbody></table>
+<p>If you are not sure, take the <code>.mcmod</code>.</p>
+<h2>Where your settings live</h2>
+<p>Settings are a file called <code>config.json</code> in the mod&#39;s own folder. It is written the first
+time the mod loads, so if you want to edit it by hand, install the mod, launch the game
+once, then look for it.</p>
+<p>The menu, when your launcher has one, edits that same file. The file is the truth; the
+menu is a way to reach it. That means:</p>
+<ul>
+<li>Editing the file while the game is closed always works.</li>
+<li>Deleting the file resets everything to defaults.</li>
+<li>A value the mod cannot use is ignored rather than accepted, so a typo falls back to the
+default instead of breaking something.</li>
+</ul>
+<h2>Supported versions</h2>
+<p>Minecraft Bedrock on Android, 64-bit arm. The release notes list the game builds the
+signatures were verified against. If your build is not listed, the mod will still load and
+tell you in the log which build it thinks you are on.</p>
+<h2>Uninstalling</h2>
+<p>Remove the mod&#39;s folder from your launcher. Brightness returns to vanilla the next time
+you start the game, because the mod restores the game&#39;s own code when it is disabled.</p>
+
+</main>
+<footer>
+  <p>Prerelease software. <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/blob/main/SUPPORT.md">No support commitment</a> while this is 0.x.</p>
+  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
+</footer>
+</body>
+</html>
