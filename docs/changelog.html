@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog · Dynamic Brightness</title>
+<meta name="description" content="Per-dimension brightness and adaptive day/night for Minecraft Bedrock on Android.">
+<link rel="icon" href="./icon.png">
+<meta name="theme-color" content="#16161b">
+  <link rel="stylesheet" crossorigin href="./assets/style-FDgNY2ES.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./index.html"><img src="./icon.png" alt="" width="28" height="28">Dynamic Brightness</a>
+  <nav><a href="./index.html">Home</a><a href="./install.html">Install</a><a href="./settings.html">Settings</a><a href="./troubleshooting.html">Troubleshooting</a><a href="./changelog.html" aria-current="page">Changelog</a><a href="./roadmap.html">Roadmap</a></nav>
+</header>
+<main>
+<h1>Changelog</h1>
+<p>All notable changes to this project are documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>,
+and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a>.</p>
+<p>Releases are cut from <code>main</code>. Each release section is generated from the
+<code>Unreleased</code> block below, so entries belong under the heading that matches the
+change: <code>Added</code>, <code>Changed</code>, <code>Deprecated</code>, <code>Removed</code>, <code>Fixed</code>, <code>Security</code>.</p>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc3...develop">Unreleased</a></h2>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc3">0.1.0-rc3</a> - 2026-12-20</h2>
+<h3>Fixed</h3>
+<ul>
+<li>Offsets are per game build. <code>Actor::mLevel</code> and <code>Actor::mDimension</code> both moved by 32
+bytes at 1.26.60, and the package carried only the newer numbers, so on 1.26.40 through
+1.26.52 the mod would have read two fields that are not pointers and then dereferenced
+them. That is the one failure in this mod that crashes rather than degrades, and it was
+live on five of the nine supported builds.</li>
+<li>The generated offset table was zeroed for every build, because the generator treated an
+offset as unavailable unless it named the build in a <code>versions</code> list it does not have.
+Offsets now always carry their value.</li>
+</ul>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc2">0.1.0-rc2</a> - 2026-12-20</h2>
+<h3>Added</h3>
+<ul>
+<li>The package ships a default <code>config.json</code>, so settings can be edited before the first
+launch instead of only after. The defaults are read out of the C++ header when the
+package is built, so the shipped file cannot disagree with what the mod would write.</li>
+<li>The docs are published as a site, built with Vite from <code>docs/</code> at build time.</li>
+<li>Actions are on their current releases: checkout v7.0.1, upload-artifact v7.0.2,
+setup-node v7.2.0, setup-xmake v1, setup-ndk v1.6.0, github-script v9.0.0.</li>
+</ul>
+<h2><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc1">0.1.0-rc1</a> - 2026-12-20</h2>
+<p>First release. Everything below is new, because nothing came before it.</p>
+<p>Released as a prerelease, which carries no support commitment: see <code>SUPPORT.md</code>.</p>
+<h3>Added</h3>
+<ul>
+<li>Brightness per dimension: Overworld, Nether, End, Custom and Unknown, each a light level
+from 2 to 15. 15 matches the game&#39;s own brightness, 2 is the dimmest value that is not
+darker than vanilla, and anything below 2 leaves the game untouched.</li>
+<li>Unknown is separate from Custom on purpose: one is a dimension this mod does not
+recognise, the other is the game failing to answer at all, which happens on builds where
+the dimension signature is missing.</li>
+<li>Adaptive brightness: follows the in-game clock, fades over 0 to 50 seconds, with a
+separate night brightness and per-dimension chips for where the clock is followed.</li>
+<li>Nine supported game builds, 1.26.40 through 1.26.71, with the patterns read from the
+BedrockTools commits that added support for each. Five distinct pattern sets, because
+Fullbright changed twice, Time changed twice and NormalTick once.</li>
+<li>A signature a build does not have is not required on that build: before 1.26.70 there is
+no <code>BlockSourceGetDimensionId</code>, and brightness still applies from the Unknown value.</li>
+<li>Build identification with a reported confidence and source (<code>exact</code>, <code>inferred</code>,
+<code>ambiguous</code>, <code>partial</code>) and a deduplicated pattern catalogue, so a build is never
+claimed without saying how sure the mod is.</li>
+<li>Optional mod menu for launchers that provide one, including a diagnostics row showing
+which signatures resolved and how the build was identified.</li>
+<li>A bare <code>.so</code> build with no menu dependency, for launchers that load a library directly.</li>
+<li><code>config.json</code>, written on first run, so settings can be edited by hand. Settings are
+clamped on every path and a malformed value is refused rather than written.</li>
+<li>Safety rails: every resolved address is re-read against its pattern before use, the
+light getter&#39;s stub is checked before the first write, pointer reads refuse an
+unaligned offset, the dimension id is accepted only in 0..64 and the day tick only in
+0..24000. A wrong address or a missing signature degrades one feature and logs which.</li>
+<li>Host tests for the brightness arithmetic and for every settings path, run in CI.</li>
+<li><code>docs/</code> covering install, settings and troubleshooting for people using the mod.</li>
+<li>Release pipeline: tag, version check against <code>lip.toml</code>, both artifacts, notes from this
+changelog.</li>
+</ul>
+
+</main>
+<footer>
+  <p>Prerelease software. <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/blob/main/SUPPORT.md">No support commitment</a> while this is 0.x.</p>
+  <p><a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness">Source</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">Releases</a> · <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/issues">Issues</a></p>
+</footer>
+</body>
+</html>
