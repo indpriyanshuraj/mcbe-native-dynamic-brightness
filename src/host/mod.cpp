@@ -64,7 +64,8 @@ void logSummary() {
     line += address;
     // Warn, not info: a launcher log viewer that hides info would hide exactly the line
     // needed to diagnose the mod. It is one line, and it is the one worth seeing.
-    logWarn("{}", line);
+    if (g_logger) g_logger->warn("{}", line);
+    logToFile("W", line);
 }
 
 // logcat is unreachable from a launcher: its log viewer runs `logcat --pid <launcher pid>`,
@@ -82,17 +83,17 @@ void logToFile(const char* level, const std::string& text) {
 }
 
 void logInfo(const std::string& text) {
-    if (g_logger) logInfo("{}", text);
+    if (g_logger) g_logger->info("{}", text);
     logToFile("I", text);
 }
 
 void logWarn(const std::string& text) {
-    if (g_logger) logWarn("{}", text);
+    if (g_logger) g_logger->warn("{}", text);
     logToFile("W", text);
 }
 
 void logError(const std::string& text) {
-    if (g_logger) logError("{}", text);
+    if (g_logger) g_logger->error("{}", text);
     logToFile("E", text);
 }
 
@@ -193,7 +194,7 @@ void setConfigValue(const char* key, const char* value) {
     if (key == nullptr || value == nullptr) return;
     // applyKey clamps, so the menu cannot push a value the file loader would reject.
     if (!dynbright::config::applyKey(g_settings, key, value)) {
-        if (g_logger != nullptr) logWarn("unknown setting '{}'", key);
+        logWarn(fmt::format("unknown setting '{}'", key));
         return;
     }
     applySettings();
@@ -219,14 +220,14 @@ public:
 
         logReport();
         logSummary();
-        logInfo("build {} · {} via {} · {}/{} signatures", 
+        logInfo(fmt::format("build {} · {} via {} · {}/{} signatures", 
                        dynbright::signatures::activeVersion().empty()
                            ? std::string_view("unrecognised")
                            : dynbright::signatures::activeVersion(),
                        dynbright::signatures::confidenceName(),
                        dynbright::signatures::sourceName(),
                        dynbright::signatures::resolvedCount(),
-                       dynbright::signatures::report().size());
+                       dynbright::signatures::report().size()));
 #if defined(DYNB_WITH_UI)
         // Registered before anything can fail: a module that is missing from the menu
         // cannot explain itself, and the diagnostics row is the only place a user sees
@@ -239,8 +240,7 @@ public:
             return true;
         }
         if (!g_controller.attach()) {
-            logError("the light getter does not look like the expected stub, "
-                            "refusing to patch");
+            logError("the light getter does not look like the expected stub, refusing to patch");
             return true;
         }
         if (dynbright::signatures::anyAmbiguous()) {
@@ -249,9 +249,9 @@ public:
         }
         g_controller.configure(g_settings);
         dynbright::host::startTicking(*g_logger, &onTick);
-        logInfo("Dynamic Brightness {} for Minecraft {} loaded: Overworld {:.1f}, adaptive {}",
+        logInfo(fmt::format("Dynamic Brightness {} for Minecraft {} loaded: Overworld {:.1f}, adaptive {}",
                        dynbright::version::Version, dynbright::version::MinecraftSupported,
-                       g_settings.brightOverworld, g_settings.adaptive ? "on" : "off");
+                       g_settings.brightOverworld, g_settings.adaptive ? "on" : "off"));
         return true;
     }
 
