@@ -128,3 +128,26 @@ footer p { margin: 6px 0; color: var(--muted); }
 .button:hover { background: #ffe9a3; color: #16161b; }
 
 .secondary { margin: 14px 0 0; font-size: 0.92rem; }
+
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 22px 0 8px; }
+
+.feature {
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.feature strong { display: block; margin-bottom: 6px; color: var(--accent); font-size: 0.98rem; }
+.feature span { color: var(--muted); font-size: 0.93rem; line-height: 1.55; }
+
+.gallery { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 22px 0 8px; }
+.gallery figure { margin: 0; }
+.gallery img, .gallery video {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: block;
+}
+.gallery figcaption { margin-top: 8px; color: var(--muted); font-size: 0.88rem; text-align: center; }
+
+.muted { color: var(--muted); }

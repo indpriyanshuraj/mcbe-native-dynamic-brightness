@@ -11,6 +11,24 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc11] - 2026-12-21
+
+### Changed
+
+- Brightness now runs from 0 to 15 instead of 2 to 15. 15 is still exactly what the game
+  does on its own; every step below it is dimmer than vanilla, and 0 is pitch black. The
+  old floor existed because anything lower used to be pointless, which is no longer true
+  when a dimmer is the point. Night Brightness gains the same range, so a fade can travel
+  the whole way.
+- Every brightness description says what the numbers do, including that below 15 the world
+  is darker than vanilla would be.
+
+### Added
+
+- The site has a features grid, a supported-builds table generated from `versions.toml`,
+  and a screenshot gallery fed by `showcase/`. Drop images there and the next publish picks
+  them up, with the file name as the caption.
+
 ## [0.1.0-rc10] - 2026-12-21
 
 ### Added
@@ -211,7 +229,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc10...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc11...develop
+[0.1.0-rc11]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc11
 [0.1.0-rc10]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc10
 [0.1.0-rc9]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc9
 [0.1.0-rc8]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc8

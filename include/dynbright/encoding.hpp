@@ -16,9 +16,12 @@ inline constexpr float StockLight = 1000.0f;
 
 // The dimmest value written. A patched getter replaces the light value instead of
 // adding to it, so anything below this renders darker than the vanilla sky.
-inline constexpr float MinStrength = 2.0f;
+// 0 is pitch black and 15 is the game's own brightness, so the whole range is usable:
+// below 15 the world is dimmer than vanilla, which is the point of a dimmer.
+inline constexpr float MinStrength = 0.0f;
 inline constexpr float MaxStrength = 15.0f;
-inline constexpr float MinNightStrength = 3.0f;
+// Night can reach the floor: with 0 available the fade has the whole range to travel.
+inline constexpr float MinNightStrength = 0.0f;
 
 inline constexpr std::uint32_t ConvertAndReturn[2] = {0x1E270000u, 0xD65F03C0u};
 inline constexpr int TicksPerDay = 24000;

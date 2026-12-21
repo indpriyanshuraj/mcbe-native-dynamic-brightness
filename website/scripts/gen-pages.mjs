@@ -7,7 +7,7 @@
 // Run before Vite: `npm run build` does it. The output is generated, not committed, so a
 // doc change cannot leave a stale page behind.
 
-import { readdir, readFile, mkdir, writeFile, rm } from "node:fs/promises";
+import { readdir, readFile, mkdir, writeFile, rm, copyFile } from "node:fs/promises";
 import { join, resolve, basename } from "node:path";
 import { marked } from "marked";
 
@@ -73,6 +73,38 @@ ${body}
 `;
 }
 
+// Supported game builds, straight from versions.toml so the site cannot claim a build the
+// signatures do not carry.
+async function supportedVersions() {
+  const toml = await readFile(resolve(here, "../../versions.toml"), "utf8");
+  const match = toml.match(/supported\s*=\s*\[([^\]]*)\]/);
+  if (!match) return [];
+  return [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
+
+// Screenshots live in ../../showcase. They are copied into the build and listed in order,
+// with the file name as the caption.
+async function showcase() {
+  const source = resolve(here, "../../showcase");
+  const target = resolve(here, "../public/showcase");
+  let files = [];
+  try {
+    files = (await readdir(source))
+      .filter((f) => /\.(png|jpe?g|webp|mp4)$/i.test(f))
+      .sort();
+  } catch {
+    return [];
+  }
+  if (!files.length) return [];
+  await mkdir(target, { recursive: true });
+  for (const file of files) await copyFile(join(source, file), join(target, file));
+  return files.map((file) => ({
+    src: `./showcase/${file}`,
+    caption: file.replace(/\.[^.]+$/, "").replace(/^\d+[-_]/, "").replace(/[-_]/g, " "),
+    video: /\.mp4$/i.test(file),
+  }));
+}
+
 async function main() {
   await mkdir(outDir, { recursive: true });
 
@@ -103,7 +135,35 @@ async function main() {
     console.log(`  ${page.slug}.html`);
   }
 
-  console.log(`generated ${files.length - 1 + EXTRA.length} page(s)`);
+  // Fill the landing page's marked sections so index.html stays hand-written apart from
+  // the parts that come from data.
+  const index = await readFile(join(outDir, "index.html"), "utf8");
+  const versions = await supportedVersions();
+  const shots = await showcase();
+
+  const versionRows = versions
+    .map((v) => `<tr><td>${v}.*</td><td>supported</td></tr>`)
+    .join("\n        ");
+  const gallery = shots.length
+    ? shots
+        .map((shot) =>
+          shot.video
+            ? `<figure><video src="${shot.src}" controls muted loop></video><figcaption>${shot.caption}</figcaption></figure>`
+            : `<figure><img src="${shot.src}" alt="${shot.caption}" loading="lazy"><figcaption>${shot.caption}</figcaption></figure>`,
+        )
+        .join("\n        ")
+    : `<p class="muted">Screenshots are on their way. Until then, the
+       <a href="https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases">release notes</a>
+       describe what each build changed.</p>`;
+
+  const filled = index
+    .replace(/<!-- versions:start -->[\s\S]*?<!-- versions:end -->/,
+             `<!-- versions:start -->\n        ${versionRows}\n        <!-- versions:end -->`)
+    .replace(/<!-- showcase:start -->[\s\S]*?<!-- showcase:end -->/,
+             `<!-- showcase:start -->\n        ${gallery}\n        <!-- showcase:end -->`);
+  await writeFile(join(outDir, "index.html"), filled);
+
+  console.log(`generated ${files.length - 1 + EXTRA.length} page(s), ${shots.length} screenshot(s)`);
 }
 
 await main();

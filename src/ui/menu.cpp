@@ -120,24 +120,27 @@ std::string schemaJson() {
     auto help = node("brightness_help", "How Brightness Works", "brightness",
                      ConfigControlTypeV2::Info);
     help.key.clear();
-    help.description = "A light level forced into the game's light getter. 15 matches vanilla "
-                       "exactly, 2 is the dimmest value that is not darker than vanilla, and "
-                       "anything below 2 leaves the game alone. Used wherever the clock is not "
-                       "followed.";
+    help.description = "A light level forced into the game's light getter, from 0 to 15. "
+                       "15 is exactly what the game would do on its own. Every step below 15 "
+                       "makes the world dimmer than vanilla would be, and 0 is pitch black. "
+                       "Used wherever the clock is not followed.";
     schema.node(std::move(help));
 
     const auto addSlider = [&](const char* key, const char* title, const char* description) {
         auto slider = node(key, title, "brightness", ConfigControlTypeV2::SliderFloat);
-        slider.minValue = "2";
+        slider.minValue = "0";
         slider.maxValue = "15";
         slider.step = "0.5";
         setCurrent(slider, number(key));
         slider.description = description;
         schema.node(std::move(slider));
     };
-    addSlider("brightOverworld", "Overworld", "Brightness in the Overworld.");
-    addSlider("brightNether", "Nether", "Brightness in the Nether.");
-    addSlider("brightEnd", "The End", "Brightness in the End.");
+    addSlider("brightOverworld", "Overworld",
+              "Brightness in the Overworld. Below 15 is dimmer than vanilla; 0 is black.");
+    addSlider("brightNether", "Nether",
+              "Brightness in the Nether. Below 15 is dimmer than vanilla; 0 is black.");
+    addSlider("brightEnd", "The End",
+              "Brightness in the End. Below 15 is dimmer than vanilla; 0 is black.");
     addSlider("brightCustom", "Custom",
               "For dimensions this mod can identify but does not recognise by name, such as "
               "one added by another mod.");
@@ -162,12 +165,12 @@ std::string schemaJson() {
 
     auto night = node("nightStrength", "Night Brightness", "adaptive",
                       ConfigControlTypeV2::SliderFloat);
-    night.minValue = "3";
+    night.minValue = "0";
     night.maxValue = "15";
     night.step = "0.5";
     setCurrent(night, number("nightStrength"));
-    night.description = "Brightness reached at deep night. The dimmest rampable value; "
-                        "anything lower has no range to fade across.";
+    night.description = "Brightness reached at deep night. The fade travels between the "
+                        "dimension's own value and this one.";
     night.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
     schema.node(std::move(night));
 

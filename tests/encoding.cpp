@@ -25,6 +25,8 @@ int runEncodingChecks() {
     check(encodeLightWord(StockLight) == StockLightWord, "encode 1000.0f == 0x52A88F40");
     check(encodeLightWord(lightForStrength(MaxStrength)) == StockLightWord,
           "max strength is the stock word");
+    check(lightForStrength(MinStrength) == 0.0f, "the floor is no light at all");
+    check(MinStrength == 0.0f, "0 is inside the range, so a dimmer can go black");
 
     // Monotonic over the slider.
     float previous = 0.0f;

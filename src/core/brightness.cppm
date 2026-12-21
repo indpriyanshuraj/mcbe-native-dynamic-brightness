@@ -140,11 +140,10 @@ float Controller::currentStrength() const {
 
 void Controller::applyLocked(float strength) {
     using namespace dynbright::encoding;
-    const float clamped = std::clamp(strength, 0.0f, MaxStrength);
-    if (clamped < MinStrength) {
-        restoreLocked();
-        return;
-    }
+    // Every value in range is applied, 0 included: 0 is pitch black and 15 is vanilla, so
+    // there is no "too dim to be worth patching" any more. Restoring is what disabling is
+    // for.
+    const float clamped = std::clamp(strength, MinStrength, MaxStrength);
     m_current = clamped;
 
     const std::uint32_t word = encodeLightWord(lightForStrength(clamped));
