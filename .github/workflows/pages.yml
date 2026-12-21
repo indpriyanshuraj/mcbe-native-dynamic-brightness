@@ -1,14 +1,17 @@
 name: Pages
 
-# Builds the docs site and publishes it into site/ on main, which Pages serves.
+# Builds the docs site and publishes it into docs/ on main, which Pages serves.
 #
-# Two constraints shape this:
-#   - the main ruleset requires signed commits, so the publish goes through the Git Data
-#     API rather than git, because API commits are signed by GitHub;
-#   - every action must be pinned to a full commit SHA, and actions/upload-pages-artifact
-#     uses actions/upload-artifact by tag internally, so the Pages actions cannot be used.
+# Constraints that shape this:
+#   - the main ruleset requires signed commits, so the publish goes through
+#     createCommitOnBranch, the only API route that returns a signed commit;
+#   - every action must be pinned to a full SHA, and actions/upload-pages-artifact uses
+#     actions/upload-artifact by tag internally, so the Pages actions cannot be used;
+#   - docs/ also holds the markdown sources, so the publisher deletes only what its own
+#     manifest says it wrote last time;
+#   - the commit lands in a folder this workflow watches, so it carries [skip ci].
 #
-# Pages must be set to "Deploy from a branch" -> main -> /site.
+# Pages must be set to "Deploy from a branch" -> main -> /docs.
 
 on:
   push:
@@ -46,12 +49,12 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Publish site/ to main
+      - name: Publish into docs/ on main
         working-directory: .
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           touch website/dist/.nojekyll
-          python3 scripts/publish_site.py --dist website/dist --target site --branch main \
-            --message "docs: publish the site from ${GITHUB_SHA:0:7}"
+          python3 scripts/publish_site.py --dist website/dist --target docs --branch main \
+            --message "docs: publish the site from ${GITHUB_SHA:0:7} [skip ci]"

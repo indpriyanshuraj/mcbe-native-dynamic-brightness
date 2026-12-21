@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Publish website/dist into site/ on a branch, through the API.
+"""Publish website/dist into a folder on a branch, through the API.
 
-Two constraints shape this:
-  - the main ruleset requires signed commits, and only commits made through
-    createCommitOnBranch come back signed, so git and the plain Git Data API are both out;
-  - the site is regenerated wholesale, so paths that no longer exist must be deleted
-    rather than left behind.
+Three things shape this:
 
-Usage: publish_site.py --dist website/dist --target site --branch main
+  - the branch ruleset requires signed commits, and only createCommitOnBranch returns one,
+    so git and the plain Git Data API are both out;
+  - the target folder also holds the markdown sources, so deletions must be limited to
+    what the previous publish put there, not to "anything the build did not produce";
+  - publishing into a folder the workflow watches would retrigger it forever, so the
+    commit message carries [skip ci].
+
+Usage: publish_site.py --dist website/dist --target docs --branch main
 Needs GH_TOKEN (or GITHUB_TOKEN) with contents: write.
 """
 
@@ -29,13 +32,13 @@ mutation($input: CreateCommitOnBranchInput!) {
 }
 """
 
+MANIFEST = ".published"
+
 
 def graphql(payload: dict) -> dict:
     result = subprocess.run(
         ["gh", "api", "graphql", "--input", "-"],
-        input=json.dumps(payload),
-        capture_output=True,
-        text=True,
+        input=json.dumps(payload), capture_output=True, text=True,
     )
     if result.returncode != 0:
         raise SystemExit(f"gh api graphql failed: {result.stderr.strip()}")
@@ -52,10 +55,20 @@ def gh(*args: str) -> dict:
     return json.loads(result.stdout) if result.stdout.strip() else {}
 
 
+def previous_publish(repository: str, target: str) -> set[str]:
+    """What the last publish wrote, from the manifest it left behind."""
+    try:
+        blob = gh(f"repos/{repository}/contents/{target}/{MANIFEST}?ref=main")
+    except SystemExit:
+        return set()
+    content = base64.b64decode(blob["content"]).decode()
+    return {line.strip() for line in content.splitlines() if line.strip()}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--dist", required=True, type=Path)
-    parser.add_argument("--target", default="site")
+    parser.add_argument("--target", default="docs")
     parser.add_argument("--branch", default="main")
     parser.add_argument("--message", default="docs: publish the site")
     args = parser.parse_args()
@@ -83,18 +96,19 @@ def main() -> int:
             "contents": base64.b64encode(path.read_bytes()).decode(),
         })
 
-    # Anything already under the target that this build did not produce is deleted, so a
-    # removed doc page does not stay published.
-    tree = gh(f"repos/{repository}/git/trees/{head_sha}?recursive=1")
-    deletions = [
-        {"path": node["path"]}
-        for node in tree.get("tree", [])
-        if node["type"] == "blob"
-        and node["path"].startswith(f"{args.target}/")
-        and node["path"] not in published
-    ]
+    # The manifest lists exactly what this script wrote last time. Only those paths are
+    # candidates for deletion, so the markdown sources sharing the folder are never
+    # touched even though the build does not produce them.
+    previous = previous_publish(repository, args.target)
+    deletions = [{"path": path} for path in sorted(previous - published)]
 
-    owner, name = repository.split("/")
+    additions.append({
+        "path": f"{args.target}/{MANIFEST}",
+        "contents": base64.b64encode(
+            ("\n".join(sorted(published)) + "\n").encode()
+        ).decode(),
+    })
+
     commit = graphql({
         "query": MUTATION,
         "variables": {
