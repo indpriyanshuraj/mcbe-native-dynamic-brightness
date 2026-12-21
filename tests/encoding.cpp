@@ -80,7 +80,10 @@ int runEncodingChecks() {
             last = value;
         }
     }
-    check(distinct <= 30, "one ramp edge patches at most a few dozen times");
+    // 0 to 15 in half steps is 31 values, so one edge cannot exceed that. The point of
+    // the assertion is that a fade costs a bounded number of code-page writes rather than
+    // one per tick.
+    check(distinct <= 32, "one ramp edge patches at most a few dozen times");
 
     return failures;
 }

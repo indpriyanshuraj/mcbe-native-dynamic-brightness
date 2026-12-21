@@ -11,6 +11,20 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc12] - 2026-12-21
+
+### Changed
+
+- The roadmap is a checklist: verified on a device, built and waiting, before v1.0.0, after
+  v1.0.0, and not planned. The old one described intentions in prose and had drifted from
+  what the project actually does.
+- The site renders those checkboxes as checkboxes.
+
+### Fixed
+
+- Three host tests still asserted the old floor of 2. They now check 0, which is what the
+  range allows, and the fade-cost bound accounts for 31 half-steps instead of 27.
+
 ## [0.1.0-rc11] - 2026-12-21
 
 ### Changed
@@ -229,7 +243,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc11...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc12...develop
+[0.1.0-rc12]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc12
 [0.1.0-rc11]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc11
 [0.1.0-rc10]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc10
 [0.1.0-rc9]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc9

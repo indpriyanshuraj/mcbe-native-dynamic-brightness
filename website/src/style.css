@@ -151,3 +151,29 @@ footer p { margin: 6px 0; color: var(--muted); }
 .gallery figcaption { margin-top: 8px; color: var(--muted); font-size: 0.88rem; text-align: center; }
 
 .muted { color: var(--muted); }
+
+/* Task lists, as the roadmap uses them. */
+main ul li { list-style: none; }
+main ul li input[type="checkbox"] {
+  appearance: none;
+  width: 15px; height: 15px;
+  margin-right: 9px;
+  vertical-align: -2px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: #101015;
+}
+main ul li input[type="checkbox"]:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+main ul li input[type="checkbox"]:checked::after {
+  content: "";
+  display: block;
+  width: 4px; height: 8px;
+  margin: 1px 0 0 4px;
+  border: solid #16161b;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+main ul li:has(input[type="checkbox"]) { padding-left: 0; }

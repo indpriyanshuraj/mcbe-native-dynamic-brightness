@@ -32,9 +32,9 @@ int runSettingsChecks() {
     wild.nightStrength = 0.0f;
     wild.fadeSeconds = -20;
     const auto bounded = clamp(wild);
-    check(bounded.brightOverworld == 2.0f, "brightness clamps up to the floor");
+    check(bounded.brightOverworld == 0.0f, "brightness clamps up to 0, which is black");
     check(bounded.brightNether == 15.0f, "brightness clamps down to the ceiling");
-    check(bounded.nightStrength == 3.0f, "night clamps to the rampable floor");
+    check(bounded.nightStrength == 0.0f, "night clamps to 0 like brightness");
     check(bounded.fadeSeconds == 0, "fade clamps to zero");
 
     // The menu path.
