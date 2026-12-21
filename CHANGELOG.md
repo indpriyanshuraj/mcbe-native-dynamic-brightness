@@ -11,6 +11,25 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.0-rc7] - 2026-12-21
+
+### Added
+
+- The dimension chips are in the menu. They were a description node and the four toggles
+  behind them were unreachable, so half of the adaptive feature could not be tested from a
+  launcher at all.
+- A line at the very start of loading, naming the mod version and the game builds it
+  carries, before anything that can fail.
+
+### Changed
+
+- The `[dynbright]` summary is logged at warning level. A launcher log viewer that hides
+  info hides exactly the line needed to diagnose the mod, and one warning line is a cheap
+  price for it being visible everywhere.
+- The xmake package tree is cached in the build and release workflows. Rebuilding the
+  preloader package from source on every run was the slow part of CI, not any script:
+  `python3` is preinstalled on the runner and no workflow installs it.
+
 ## [0.1.0-rc6] - 2026-12-21
 
 ### Added
@@ -123,7 +142,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc6...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc7...develop
+[0.1.0-rc7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc7
 [0.1.0-rc6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc6
 [0.1.0-rc5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc5
 [0.1.0-rc4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc4

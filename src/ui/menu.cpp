@@ -81,6 +81,15 @@ std::string toggle(const char* id, const char* title, const char* description, c
     return node;
 }
 
+std::string dimChip(const char* id, const char* title, const char* key) {
+    std::string node = "{\"id\": \"" + std::string(id) + "\", \"title\": \"" + title +
+                       "\", \"category\": \"adaptive\", \"type\": \"toggle\", " +
+                       "\"defaultValue\": \"" + flag(key) + "\"";
+    node += ", \"visibleWhen\": [{\"key\": \"adaptive\", \"op\": \"truthy\"}]";
+    node += "}";
+    return node;
+}
+
 std::string info(const char* id, const char* title, const char* category, const std::string& text) {
     return "{\"id\": \"" + std::string(id) + "\", \"title\": \"" + title +
            "\", \"category\": \"" + category + "\", \"type\": \"info\", " +
@@ -177,6 +186,11 @@ std::string schemaJson() {
     add(info("dimensions", "Dimensions", "adaptive",
              "Where the clock is followed. Anywhere it is not, that dimension's own "
              "brightness applies instead."));
+    add(dimChip("dimOverworld", "Overworld", "dimOverworld"));
+    add(dimChip("dimNether", "Nether", "dimNether"));
+    add(dimChip("dimEnd", "The End", "dimEnd"));
+    add(dimChip("dimCustom", "Custom", "dimCustom"));
+    add(dimChip("dimUnknown", "Unknown", "dimUnknown"));
     add(info("diagnostics", "Game Signatures", "interface", diagnostics));
 
     return "{\"categories\": ["

@@ -60,7 +60,9 @@ void logSummary() {
     std::snprintf(address, sizeof(address), "%lx",
                   static_cast<unsigned long>(dynbright::signatures::normalTick()));
     line += address;
-    g_logger->info("{}", line);
+    // Warn, not info: a launcher log viewer that hides info would hide exactly the line
+    // needed to diagnose the mod. It is one line, and it is the one worth seeing.
+    g_logger->warn("{}", line);
 }
 
 void logReport() {
@@ -157,6 +159,8 @@ public:
         // Create the file on first run, so there is something to edit by hand.
         dynbright::config::ensureExists(g_configPath);
         g_settings = dynbright::config::load(g_configPath);
+        g_logger->info("loading {} for Minecraft {}", dynbright::version::Version,
+                       dynbright::version::MinecraftSupported);
 
         logReport();
         logSummary();
