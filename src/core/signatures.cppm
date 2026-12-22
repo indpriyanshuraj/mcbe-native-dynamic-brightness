@@ -263,7 +263,7 @@ Table& table() {
     static Table instance = [] {
         Pool pool;
         Table chosen;
-        std::vector<RejectedSet> rejected;
+        std::vector<dynbright::signatures::RejectedSet> rejected;
 
         // Phase one: identification. A build whose discriminators all match uniquely is
         // the build, before a single required signature is looked at.
