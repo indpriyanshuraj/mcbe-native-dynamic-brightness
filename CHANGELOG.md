@@ -11,6 +11,30 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.4] - 2026-12-22
+
+### Fixed
+
+- The startup line was logged as an error. It was raised to error level when nothing was
+  visible anywhere, which made every healthy run look like a failure. It is info now, and
+  it no longer prints the whole supported-build list as though that were the detected build.
+- Reopening the menu showed the values from load time. The menu's copy lives in the schema
+  we sent it, and the schema was never sent again. It is now re-sent after every accepted
+  change and after a reset, throttled to 250 ms with the tick finishing the push.
+- Reset applied the **Unknown** brightness to whatever world you were standing in, because
+  it re-applied with dimension -1. It now re-applies with the dimension the tick last saw.
+- A reset tap arrived twice, once through the legacy button entry and once through the
+  schema node, so it reset and saved twice. Repeats within 400 ms are ignored.
+- `config.json` was written pretty-printed. The packaged file is minified, but the first
+  save replaced it with three times the bytes. It stays minified.
+- The keybind control's value was logged as `unknown setting 'keybind'`. It is the
+  launcher's to keep; the mod now records it and moves on.
+- Disabling could be undone by a tick arriving between `setActive(false)` and the restore,
+  which took two separate locks. It is one call under one lock now.
+- Four paths could write the on/off state: both module switches, the overlay button and the
+  keybind. All four now call the host, which owns the state and tells the menu, so they
+  cannot disagree.
+
 ## [0.1.1-rc.3] - 2026-12-22
 
 ### Fixed
@@ -316,7 +340,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.3...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.4...develop
+[0.1.1-rc.4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.4
 [0.1.1-rc.3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.3
 [0.1.1-rc.2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.2
 [0.1.1-rc.1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.1

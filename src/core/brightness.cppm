@@ -26,6 +26,10 @@ public:
 
     // Intent, callable from any thread.
     void setActive(bool active);
+
+    // Disabling has to stop the tick and restore the original bytes without a window in
+    // between, or a tick arriving between the two puts the patch straight back.
+    void setActiveAndRestore(bool active);
     void configure(const dynbright::config::Settings& settings);
     void restoreNow();
 
@@ -110,6 +114,12 @@ bool Controller::attach() {
 void Controller::setActive(bool active) {
     std::lock_guard lock(m_mutex);
     m_active = active;
+}
+
+void Controller::setActiveAndRestore(bool active) {
+    std::lock_guard lock(m_mutex);
+    m_active = active;
+    if (!active) restoreLocked();
 }
 
 void Controller::configure(const dynbright::config::Settings& settings) {

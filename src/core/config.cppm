@@ -94,7 +94,9 @@ std::string toJson(const Settings& settings) {
         {"logToLogcat", settings.logToLogcat},
         {"logToFile", settings.logToFile},
     };
-    return json.dump(2);
+    // Minified: the file is machine state, and a pretty copy is three times the bytes
+    // for a human who will read the menu instead.
+    return json.dump();
 }
 
 bool save(const std::filesystem::path& file, const Settings& settings) {

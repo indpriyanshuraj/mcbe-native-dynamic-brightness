@@ -5,6 +5,7 @@
 #include <pl/Mod.hpp>
 
 #include <atomic>
+#include <chrono>
 #include <cstdio>
 #include <fstream>
 #include <system_error>
@@ -35,6 +36,17 @@ std::atomic<bool> g_active{false};
 pl::log::Logger* g_logger = nullptr;
 std::filesystem::path g_configPath;
 std::string g_diagnostics = "not loaded yet";
+void (*g_enabledHook)(bool) = nullptr;
+void (*g_settingsHook)() = nullptr;
+int g_lastDimension = -1;
+int g_lastDayTicks = -1;
+bool g_lastClock = false;
+bool g_schemaDirty = false;
+std::chrono::steady_clock::time_point g_schemaDirtyAt{};
+std::string g_lastResetKey;
+std::chrono::steady_clock::time_point g_lastResetAt{};
+
+void pushSchemaIfDue(bool force);
 
 // logcat is unreachable from a launcher: its log viewer runs `logcat --pid <launcher pid>`,
 // and the mod lives in the game's process. So every line also goes to a file next to the
@@ -94,8 +106,8 @@ void logSummary() {
     line += address;
     // Warn, not info: a launcher log viewer that hides info would hide exactly the line
     // needed to diagnose the mod. It is one line, and it is the one worth seeing.
-    if (g_logger && g_settings.logToLogcat) g_logger->warn("{}", line);
-    logToFile("W", line);
+    if (g_logger && g_settings.logToLogcat) g_logger->info("{}", line);
+    logToFile("I", line);
 }
 
 void logReport() {
@@ -126,6 +138,10 @@ void applySettings() {
 
 // Called from the tick thread, 20 times a second.
 void onTick(int dimensionId, int dayTicks, bool clockAvailable) {
+    pushSchemaIfDue(false);
+    g_lastDimension = dimensionId;
+    g_lastDayTicks = dayTicks;
+    g_lastClock = clockAvailable;
     g_controller.update(dayTicks, dimensionId, clockAvailable);
 }
 
@@ -171,21 +187,61 @@ bool settingsFlag(const char* key) {
 bool isEnabled() { return g_active.load(std::memory_order_relaxed); }
 
 void setEnabled(bool enabled) {
-    g_active.store(enabled, std::memory_order_relaxed);
-    g_controller.setActive(enabled);
-    if (!enabled) g_controller.restoreNow();
+    const bool changed = g_active.exchange(enabled, std::memory_order_relaxed) != enabled;
+    // One call, one lock: the tick cannot slip in between stopping and restoring.
+    g_controller.setActiveAndRestore(enabled);
+    logInfo(fmt::format("brightness {}", enabled ? "on" : "off"));
+    if (changed && g_enabledHook != nullptr) g_enabledHook(enabled);
 }
+
+// The tick is the only timer this mod has, so it also flushes the deferred schema push.
+void pushSchemaIfDue(bool force) {
+    if (!g_schemaDirty || g_settingsHook == nullptr) return;
+    const auto now = std::chrono::steady_clock::now();
+    if (!force && now - g_schemaDirtyAt < std::chrono::milliseconds(250)) return;
+    g_schemaDirty = false;
+    g_settingsHook();
+}
+
+void setEnabledChangedHook(void (*hook)(bool)) { g_enabledHook = hook; }
+void setSettingsChangedHook(void (*hook)()) { g_settingsHook = hook; }
+
+int lastDimension() { return g_lastDimension; }
+int lastDayTicks() { return g_lastDayTicks; }
+bool lastClockAvailable() { return g_lastClock; }
 
 void setConfigValue(const char* key, const char* value) {
     if (key != nullptr) {
         const std::string_view name{key};
+
+        // The keybind control sends its assignment here. It is the launcher's to keep, and
+        // treating it as an unknown setting was noise in the log.
+        if (name == "keybind") {
+            logInfo(fmt::format("keybind set to '{}'", value ? value : ""));
+            return;
+        }
+
         if (name == "resetBrightness" || name == "resetAll") {
+            // Both the legacy entry and the schema node dispatch the click, so one tap
+            // arrives twice. Ignore the repeat rather than resetting and re-saving.
+            const auto now = std::chrono::steady_clock::now();
+            if (g_lastResetKey == name && now - g_lastResetAt < std::chrono::milliseconds(400)) {
+                return;
+            }
+            g_lastResetKey = std::string(name);
+            g_lastResetAt = now;
+
             if (name == "resetAll") dynbright::config::resetAll(g_settings);
             else dynbright::config::resetBrightness(g_settings);
-            g_controller.configure(g_settings);
-            g_controller.update(-1, -1, false);
+
             dynbright::config::save(g_configPath, g_settings);
-            logWarn(std::string("settings reset: ") + std::string(name));
+            g_controller.configure(g_settings);
+            // Re-apply with the dimension the tick last saw. Using -1 here put the Unknown
+            // value on the world the player was standing in.
+            g_controller.update(g_lastDayTicks, g_lastDimension, g_lastClock);
+            logWarn(fmt::format("settings reset: {} (dimension {})", name, g_lastDimension));
+            g_schemaDirty = true;
+            pushSchemaIfDue(true);
             return;
         }
     }
@@ -196,6 +252,13 @@ void setConfigValue(const char* key, const char* value) {
         return;
     }
     applySettings();
+    logInfo(fmt::format("setting {} = {}", key, value));
+    // The menu's copy of the values lives in the schema we sent it, so it has to be sent
+    // again or reopening the menu shows what was there at load. Throttled because a
+    // slider drag produces one of these per step; the tick finishes the job.
+    g_schemaDirty = true;
+    g_schemaDirtyAt = std::chrono::steady_clock::now();
+    pushSchemaIfDue(true);
 }
 
 }  // namespace dynbright::host
@@ -210,11 +273,9 @@ public:
         // Create the file on first run, so there is something to edit by hand.
         dynbright::config::ensureExists(g_configPath);
         g_settings = dynbright::config::load(g_configPath);
-        // Error level on purpose: a viewer that hides info hides everything this mod
-        // says, and then "no logs" is indistinguishable from "not loaded". One error line
-        // makes the difference obvious.
-        logError(std::string("Dynamic Brightness ") + dynbright::version::Version +
-                 " starting (Minecraft " + dynbright::version::MinecraftSupported + ")");
+        // Info, not error: this is a normal start. It used to be an error because nothing
+        // was visible anywhere, which made every healthy run look like a failure.
+        logInfo(fmt::format("Dynamic Brightness {} starting", dynbright::version::Version));
 
         logReport();
         logSummary();

@@ -53,16 +53,13 @@ const char* sunOffSvg = R"svg(<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/
     <path fill="#373737" d="M27,24 H37 V27 H30 V31 H35 V34 H30 V40 H27 Z"/>
 </svg>)svg";
 
-// Both modules drive the same state, so each mirrors a change into the other.
-bool g_syncing = false;
+// The host owns the state. These two hooks are the only place the menu mirrors it, so a
+// toggle, a keybind, the overlay button and a reset cannot each drift their own way.
+std::string g_pendingSchema;
 
-void applyEnabled(bool enabled, const char* from) {
-    dynbright::host::setEnabled(enabled);
-    if (g_syncing) return;
-    g_syncing = true;
-    const char* other = std::string_view(from) == kSettingsId ? kToggleId : kSettingsId;
-    pl::modmenu::setModuleEnabled(other, enabled);
-    g_syncing = false;
+void onEnabledChanged(bool enabled) {
+    pl::modmenu::setModuleEnabled(kSettingsId, enabled);
+    pl::modmenu::setModuleEnabled(kToggleId, enabled);
 }
 
 std::string number(const char* key) {
@@ -86,6 +83,15 @@ std::string flag(const char* key) {
 // Built through ConfigSchemaBuilder rather than by hand: the preloader validates the JSON
 // and rejects it silently from the mod's point of view, so anything hand-written is one
 // renamed field away from a module that shows no settings at all.
+std::string schemaJson();
+
+void onSettingsChanged() {
+    // Rebuilding the schema is how a change reaches the launcher: there is no call that
+    // pushes a value, but setConfigSchemaJson accepts revisions.
+    g_pendingSchema = schemaJson();
+    pl::modmenu::setConfigSchemaJson(kSettingsId, g_pendingSchema);
+}
+
 std::string schemaJson() {
     using namespace pl::modmenu;
 
@@ -258,7 +264,7 @@ void attachOverlay(pl::mod::ModContext& context) {
                 if (event != pl::modmenu::ButtonEvent::StateChanged) return;
                 // Flips the module rather than reading the button's value: the two can
                 // start out of step, and this way a tap always does something.
-                applyEnabled(!dynbright::host::isEnabled(), kToggleId);
+                dynbright::host::setEnabled(!dynbright::host::isEnabled());
             })
             .registerButton();
 
@@ -272,13 +278,15 @@ void attachOverlay(pl::mod::ModContext& context) {
 }  // namespace
 
 void attach(pl::mod::ModContext& context) {
+    dynbright::host::setEnabledChangedHook(&onEnabledChanged);
+    dynbright::host::setSettingsChangedHook(&onSettingsChanged);
     pl::modmenu::ModuleBuilder settings(kSettingsId, "Dynamic Brightness Settings");
     settings.description("Brightness per dimension, adaptive day/night and the game "
                          "diagnostics. Switching the mod on and off lives in its own module.")
         .modId(context.id())
         .defaultEnabled(true)
         .hideInHudEditor(true)
-        .onToggle([](std::string_view, bool enabled) { applyEnabled(enabled, kSettingsId); })
+        .onToggle([](std::string_view, bool enabled) { dynbright::host::setEnabled(enabled); })
         .onConfigChanged([](std::string_view, std::string_view key, std::string_view value) {
             const std::string k(key);
             const std::string v(value);
@@ -332,7 +340,7 @@ void attach(pl::mod::ModContext& context) {
         .modId(context.id())
         .defaultEnabled(true)
         .hideInHudEditor(true)
-        .onToggle([](std::string_view, bool enabled) { applyEnabled(enabled, kToggleId); })
+        .onToggle([](std::string_view, bool enabled) { dynbright::host::setEnabled(enabled); })
         .onKeybind([](std::string_view, std::string_view, bool isDown) {
             dynbright::host::onKeybind(isDown);
         });
