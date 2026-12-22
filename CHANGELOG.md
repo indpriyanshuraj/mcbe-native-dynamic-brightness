@@ -11,6 +11,25 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.5] - 2026-12-22
+
+### Changed
+
+- The signature report describes a range instead of naming one build. A pattern set can
+  cover several builds, so `confidence=ambiguous` became `confidence=range` - it never
+  meant uncertainty, and it read like an error. The chosen set's label is the range it
+  covers.
+- A set that was tried first and failed is now named, with how far it got:
+  `set 1.26.71 did not resolve (3/4) before using 1.26.70`. On a game newer than the newest
+  matching set, that line is the whole diagnosis.
+- The library builds with `-fvisibility=hidden`. Only `PLGetModRegistration` and anything
+  else marked `PL_EXPORT` is exported, instead of 414 symbols of which 2.8 KB of 45 KB was
+  ours. The rest was libc++ leaking into the export table, where another library in the
+  same process could interpose it.
+- Static library symbols are hidden (`--exclude-libs,ALL`) and unused `NEEDED` entries are
+  dropped (`--as-needed`).
+- The mod targets compile with `-Wall -Wextra`, which the tests already had.
+
 ## [0.1.1-rc.4] - 2026-12-22
 
 ### Fixed
@@ -340,7 +359,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.4...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.5...develop
+[0.1.1-rc.5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.5
 [0.1.1-rc.4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.4
 [0.1.1-rc.3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.3
 [0.1.1-rc.2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.2

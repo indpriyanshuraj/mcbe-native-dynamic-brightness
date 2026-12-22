@@ -49,11 +49,12 @@ target("dynamicbrightness")
     if is_plat("android") then
         add_packages("preloader")
         set_runtimes("c++_shared")
-        add_cxflags("-fPIC", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions")
-        add_cxxflags("-fno-rtti")
+        add_cxflags("-fPIC", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions",
+                    "-fvisibility=hidden", "-fvisibility-inlines-hidden")
+        add_cxxflags("-fno-rtti", "-Wall", "-Wextra")
         add_shflags("-Wl,--gc-sections", "-Wl,--hash-style=gnu", "-Wl,-z,max-page-size=16384",
                     "-Wl,-soname,libDynamicBrightness.so", "-Wl,--icf=all", "-Wl,-O1",
-                    "-Wl,--no-undefined")
+                    "-Wl,--no-undefined", "-Wl,--exclude-libs,ALL", "-Wl,--as-needed")
         add_links("android", "log")
     end
 
@@ -74,11 +75,12 @@ target("dynamicbrightness_mcmod")
     if is_plat("android") then
         add_packages("preloader")
         set_runtimes("c++_shared")
-        add_cxflags("-fPIC", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions")
-        add_cxxflags("-fno-rtti")
+        add_cxflags("-fPIC", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions",
+                    "-fvisibility=hidden", "-fvisibility-inlines-hidden")
+        add_cxxflags("-fno-rtti", "-Wall", "-Wextra")
         add_shflags("-Wl,--gc-sections", "-Wl,--hash-style=gnu", "-Wl,-z,max-page-size=16384",
                     "-Wl,-soname,libDynamicBrightness.so", "-Wl,--icf=all", "-Wl,-O1",
-                    "-Wl,--no-undefined")
+                    "-Wl,--no-undefined", "-Wl,--exclude-libs,ALL", "-Wl,--as-needed")
         add_links("android", "log")
     end
 

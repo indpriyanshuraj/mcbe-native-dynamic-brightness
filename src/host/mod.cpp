@@ -99,6 +99,15 @@ void logSummary() {
     line += dynbright::signatures::confidenceName();
     line += " source=";
     line += dynbright::signatures::sourceName();
+    for (const auto& rejected : dynbright::signatures::rejectedSets()) {
+        line += " tried=";
+        line += rejected.version;
+        line += "(";
+        line += std::to_string(rejected.resolved);
+        line += "/";
+        line += std::to_string(rejected.required);
+        line += ")";
+    }
     line += " signatures=";
     line += std::to_string(dynbright::signatures::resolvedCount());
     line += "/";
@@ -302,8 +311,15 @@ public:
             return true;
         }
         if (dynbright::signatures::anyAmbiguous()) {
-            logWarn("at least one signature matched more than once; the first match "
-                           "was used, so a wrong build is possible");
+            // A pattern matching twice means two candidate addresses, not a wrong build.
+            logWarn("at least one signature matched more than once; the first match was used");
+        }
+        // A set covers a range of builds, and a newer set may have been tried first and
+        // failed. Both are facts about the game, not errors, but they explain the choice.
+        for (const auto& rejected : dynbright::signatures::rejectedSets()) {
+            logWarn(fmt::format("set {} did not resolve ({}/{}) before using {}",
+                                rejected.version, rejected.resolved, rejected.required,
+                                dynbright::signatures::activeVersion()));
         }
         g_controller.configure(g_settings);
         dynbright::host::startTicking(*g_logger, &onTick);

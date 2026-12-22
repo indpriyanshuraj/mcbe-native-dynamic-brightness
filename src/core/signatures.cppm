@@ -34,6 +34,17 @@ struct Resolution {
 };
 
 std::string_view activeVersion() noexcept;
+
+// A build whose pattern set was tried and did not fully resolve. Naming these is the whole
+// point: when the chosen build is older than the game, this says which set failed and how
+// far it got.
+struct RejectedSet {
+    std::string version;
+    std::size_t resolved{};
+    std::size_t required{};
+};
+
+std::span<const RejectedSet> rejectedSets() noexcept;
 Confidence confidence() noexcept;
 std::string_view confidenceName() noexcept;
 // "discriminator" when the build was identified, "signature-set" when it was inferred.
@@ -202,6 +213,7 @@ struct Table {
     bool ambiguous = false;
     dynbright::signatures::Confidence confidence = dynbright::signatures::Confidence::None;
     bool identified = false;
+    std::vector<dynbright::signatures::RejectedSet> rejected;
 };
 
 // Resolve one build's required signatures against the pool.
@@ -251,6 +263,7 @@ Table& table() {
     static Table instance = [] {
         Pool pool;
         Table chosen;
+        std::vector<RejectedSet> rejected;
 
         // Phase one: identification. A build whose discriminators all match uniquely is
         // the build, before a single required signature is looked at.
@@ -288,10 +301,16 @@ Table& table() {
                 ++fullMatches;
                 if (chosen.required == 0 || chosen.resolved < chosen.required) chosen = std::move(candidate);
             } else if (candidate.resolved > chosen.resolved) {
+                // Kept as a fallback, but the set that failed is worth naming: on a game
+                // build newer than the one chosen, the reason is that its patterns no
+                // longer match, and that is the whole diagnostic.
+                rejected.push_back({std::string(set.version), candidate.resolved,
+                                    candidate.required});
                 chosen = std::move(candidate);
             }
         }
 
+        chosen.rejected = std::move(rejected);
         if (chosen.required > 0 && chosen.resolved == chosen.required) {
             chosen.confidence = fullMatches > 1 ? dynbright::signatures::Confidence::Ambiguous
                                                 : dynbright::signatures::Confidence::Inferred;
@@ -322,7 +341,9 @@ std::string_view confidenceName() noexcept {
     switch (table().confidence) {
         case Confidence::Exact: return "exact";
         case Confidence::Inferred: return "inferred";
-        case Confidence::Ambiguous: return "ambiguous";
+        // A set can cover several builds, so this is a range rather than an uncertainty.
+        // "ambiguous" read as an error, which it never was.
+        case Confidence::Ambiguous: return "range";
         case Confidence::Partial: return "partial";
         case Confidence::None: break;
     }
@@ -350,5 +371,6 @@ std::uintptr_t clock() noexcept { return addressOf(SignatureId::Time); }
 std::uintptr_t dimensionId() noexcept { return addressOf(SignatureId::BlockSourceGetDimensionId); }
 std::uintptr_t normalTick() noexcept { return addressOf(SignatureId::NormalTick); }
 std::span<const Resolution> report() noexcept { return table().resolutions; }
+std::span<const RejectedSet> rejectedSets() noexcept { return table().rejected; }
 
 }  // namespace dynbright::signatures
