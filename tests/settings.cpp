@@ -21,28 +21,45 @@ int runSettingsChecks() {
     using namespace dynbright::config;
 
     // The table is the only mapping. Every key it lists must round-trip through the menu
-    // path and be readable back, and every key the config file writes must be in it -
+    // path and be readable back, and the read must use the kind the table declares -
     // otherwise a setting is wired into some paths and not others, which is how the
     // logging switches ended up readable in the file and invisible in the menu.
     {
         Settings fresh;
         for (const auto& binding : KeyBindings) {
-            const bool ok = binding.kind == KeyBinding::Kind::Flag
-                                ? applyKey(fresh, binding.key, "true")
-                                : applyKey(fresh, binding.key, "7");
-            check(ok, "every listed key is accepted by applyKey");
+            const char* value = binding.kind == KeyBinding::Kind::Flag      ? "true"
+                                : binding.kind == KeyBinding::Kind::Text    ? "auto"
+                                : binding.kind == KeyBinding::Kind::Integer ? "2"
+                                                                            : "7";
+            check(applyKey(fresh, binding.key, value), "every listed key is accepted");
         }
         for (const auto& binding : KeyBindings) {
-            if (binding.kind == KeyBinding::Kind::Flag) {
-                check(flagFor(fresh, binding.key), "a flag key reads back what was written");
-            } else {
-                check(numberFor(fresh, binding.key) == 7.0f,
-                      "a numeric key reads back what was written");
+            switch (binding.kind) {
+                case KeyBinding::Kind::Flag:
+                    check(flagFor(fresh, binding.key), "a flag reads back what was written");
+                    break;
+                case KeyBinding::Kind::Number:
+                    check(numberFor(fresh, binding.key) == 7.0f,
+                          "a number reads back what was written");
+                    break;
+                case KeyBinding::Kind::Integer:
+                    check(numberFor(fresh, binding.key) == 2.0f,
+                          "an integer reads back what was written");
+                    break;
+                case KeyBinding::Kind::Text:
+                    check(textFor(fresh, binding.key) == "auto",
+                          "a text key reads back what was written");
+                    break;
             }
         }
         check(!applyKey(fresh, "not_a_setting", "1"), "an unknown key is refused");
         check(numberFor(fresh, "adaptive") == 0.0f, "a flag key has no number");
         check(!flagFor(fresh, "brightOverworld"), "a numeric key has no flag");
+        check(textFor(fresh, "adaptive").empty(), "a flag key has no text");
+        // A typo in the file must not leave a dimension forced.
+        Settings typo;
+        check(applyKey(typo, "forceDimension", "overworldd"), "an unknown choice is accepted");
+        check(typo.forceDimension == "auto", "an unknown choice falls back to auto");
     }
 
     Settings defaults;
