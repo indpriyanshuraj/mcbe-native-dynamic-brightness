@@ -245,11 +245,102 @@ def emit_header(signatures: list[dict], offsets: list[dict], versions: list[str]
             for (sid, pat, anchor) in group["patterns"]
         ]
 
-    lines.append("inline constexpr std::array<std::string_view,")
-    lines.append(f"                             {len(pool)}>")
+    # Pre-compiled patterns. The ASCII form is a debugging aid that costs bytes and a
+    # runtime parse; the binary form is what the scanner wants and it also lets the anchor
+    # byte be chosen once, here, instead of being guessed at load.
+    parsed = [parse_pattern(text, Path("pool")) for text in pool]
+
+    blob: list[int] = []
+    mask_bits: list[int] = []
+    refs: list[dict] = []
+    for (values, mask) in parsed:
+        refs.append({"offset": len(blob), "length": len(values)})
+        blob.extend(values)
+        mask_bits.extend(mask)
+
+    # Anchor: the literal byte that occurs least often across every pattern, so the search
+    # starts on the rarest byte available rather than whichever came first. Ties go to the
+    # earliest position, which keeps it deterministic.
+    frequency: dict[int, int] = {}
+    for (values, mask) in parsed:
+        for value, keep in zip(values, mask):
+            if keep:
+                frequency[value] = frequency.get(value, 0) + 1
+
+    for ref, (values, mask) in zip(refs, parsed):
+        best, best_score = 0, None
+        for index, (value, keep) in enumerate(zip(values, mask)):
+            if not keep:
+                continue
+            score = frequency.get(value, 0)
+            if best_score is None or score < best_score:
+                best, best_score = index, score
+        ref["anchor_offset"] = best
+        ref["anchor_byte"] = values[best] if values else 0
+
+    packed = bytearray((len(mask_bits) + 7) // 8)
+    for index, keep in enumerate(mask_bits):
+        if keep:
+            packed[index // 8] |= 1 << (index % 8)
+
+    lines.append("// Literal bytes, every position, wildcards stored as zero.")
+    lines.append("inline constexpr std::array<std::uint8_t,")
+    lines.append(f"                             {len(blob)}>")
+    lines.append("    kPatternBytes{{")
+    for index in range(0, len(blob), 16):
+        lines.append("        " + ", ".join(f"0x{b:02X}" for b in blob[index:index + 16]) + ",")
+    lines += ["    }};", ""]
+
+    lines.append("// Bit per byte above: 1 means compare it, 0 means it is a wildcard.")
+    lines.append("inline constexpr std::array<std::uint8_t,")
+    lines.append(f"                             {len(packed)}>")
+    lines.append("    kPatternMask{{")
+    for index in range(0, len(packed), 16):
+        lines.append("        " + ", ".join(f"0x{b:02X}" for b in packed[index:index + 16]) + ",")
+    lines += ["    }};", ""]
+
+    lines.append("struct PatternRef {")
+    lines.append("    std::uint32_t offset;")
+    lines.append("    std::uint16_t length;")
+    lines.append("    std::uint16_t anchorOffset;")
+    lines.append("    std::uint8_t anchorByte;")
+    lines.append("    std::uint8_t reserved{};")
+    lines.append("};")
+    lines.append("")
+    lines.append("inline constexpr std::array<PatternRef,")
+    lines.append(f"                             {len(refs)}>")
     lines.append("    kPatterns{{")
-    for pattern in pool:
-        lines.append(f'        "{pattern}",')
+    for ref in refs:
+        lines.append(f'        {{{ref["offset"]}, {ref["length"]}, {ref["anchor_offset"]}, '
+                     f'0x{ref["anchor_byte"]:02X}, 0}},')
+    lines += ["    }};", ""]
+
+    # Bucket index by anchor byte, precomputed: the scanner walks memory once and only
+    # looks at the patterns whose anchor byte it just read.
+    counts = [0] * 256
+    for ref in refs:
+        counts[ref["anchor_byte"]] += 1
+    starts = [0] * 257
+    for byte in range(256):
+        starts[byte + 1] = starts[byte] + counts[byte]
+    cursor = starts[:256]
+    order = [0] * len(refs)
+    for index, ref in enumerate(refs):
+        byte = ref["anchor_byte"]
+        order[cursor[byte]] = index
+        cursor[byte] += 1
+
+    lines.append("// CSR index: patterns whose anchor byte is b live in")
+    lines.append("// kBucketOrder[kBucketStart[b] .. kBucketStart[b + 1]).")
+    lines.append("inline constexpr std::array<std::uint16_t, 257> kBucketStart{{")
+    for index in range(0, 257, 16):
+        lines.append("        " + ", ".join(str(v) for v in starts[index:index + 16]) + ",")
+    lines += ["    }};", ""]
+    lines.append("inline constexpr std::array<std::uint8_t,")
+    lines.append(f"                             {len(order)}>")
+    lines.append("    kBucketOrder{{")
+    for index in range(0, len(order), 16):
+        lines.append("        " + ", ".join(str(v) for v in order[index:index + 16]) + ",")
     lines += ["    }};", ""]
     lines.append("// 0xFFFF in a SignatureEntry means the build has no such signature.")
     lines.append("inline constexpr std::uint16_t kAbsent = 0xFFFF;")

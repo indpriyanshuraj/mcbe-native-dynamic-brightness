@@ -11,6 +11,27 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.7] - 2026-12-22
+
+### Changed
+
+- Signature scanning reads the game's executable segments **once** instead of once per
+  build. The old loop resolved every set to decide exact versus range, which is twenty
+  passes for five builds and four hundred for a hundred. Cost no longer depends on how many
+  builds are compiled in, so adding one costs nothing at load.
+- Patterns are pre-compiled by the generator: literal bytes, a bit-packed mask, and a
+  per-pattern anchor byte chosen for rarity across all patterns. The runtime parses
+  nothing, builds nothing, and reads a constexpr table.
+- A 256-entry bucket index by anchor byte is precomputed too, so the scan skips every
+  position whose byte cannot start any pattern.
+
+### Added
+
+- The log records what the scan cost: `scanned 84.3 MB across 3 segment(s) for 9 pattern(s)`.
+  That number is what says whether this optimisation was worth doing.
+- "Delete Logs" in Developer options, which removes `DynamicBrightness.log` so the next run
+  starts clean.
+
 ## [0.1.1-rc.6] - 2026-12-22
 
 ### Changed
@@ -376,7 +397,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.6...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.7...develop
+[0.1.1-rc.7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.7
 [0.1.1-rc.6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.6
 [0.1.1-rc.5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.5
 [0.1.1-rc.4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.4

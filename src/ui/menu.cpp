@@ -228,6 +228,13 @@ std::string schemaJson() {
     diagnostics.description = dynbright::host::diagnosticsText();
     schema.node(std::move(diagnostics));
 
+    auto deleteLogs = node("deleteLogs", "Delete Logs", "developer",
+                           ConfigControlTypeV2::Button);
+    deleteLogs.description = "Removes DynamicBrightness.log from the mod folder. Useful when "
+                             "a log has grown and you want a clean run to compare against.";
+    deleteLogs.actionValue = "true";
+    schema.node(std::move(deleteLogs));
+
     auto resetAll = node("resetAll", "Reset All Settings", "developer",
                          ConfigControlTypeV2::Button);
     resetAll.description = "Puts every setting back to its default, including the adaptive "
@@ -321,6 +328,7 @@ void attach(pl::mod::ModContext& context) {
         settings.config("keybind", "Toggle Keybind", CT::Keybind);
         settings.config("resetBrightness", "Reset Brightness", CT::Button, "true");
         settings.config("resetAll", "Reset All Settings", CT::Button, "true");
+        settings.config("deleteLogs", "Delete Logs", CT::Button, "true");
     }
 
     if (!settings.registerModule()) {

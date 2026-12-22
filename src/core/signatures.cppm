@@ -45,6 +45,15 @@ struct RejectedSet {
 };
 
 std::span<const RejectedSet> rejectedSets() noexcept;
+
+// What the scan cost, so the log can say whether it is worth optimising further.
+struct ScanCost {
+    std::size_t bytes{};
+    int segments{};
+    int patterns{};
+};
+
+ScanCost scanCost() noexcept;
 Confidence confidence() noexcept;
 std::string_view confidenceName() noexcept;
 // "discriminator" when the build was identified, "signature-set" when it was inferred.
@@ -75,132 +84,108 @@ constexpr std::string_view kLibrary = "libminecraftpe.so";
 // Two matches are enough to know a pattern is not unique; counting further is waste.
 constexpr int kAmbiguousAt = 2;
 
-struct Pattern {
-    std::vector<std::uint8_t> bytes;
-    std::vector<std::uint8_t> mask;
-};
+// Patterns arrive pre-compiled: bytes, a bit-packed mask, a chosen anchor byte and a
+// bucket index. Nothing is parsed or built at load - the whole table is constexpr and the
+// scanner only reads it.
+using dynbright::generated::PatternRef;
 
-Pattern compile(std::string_view text) {
-    Pattern pattern;
-    std::size_t index = 0;
-    while (index < text.size()) {
-        while (index < text.size() && text[index] == ' ') ++index;
-        if (index >= text.size()) break;
-        const auto end = text.find(' ', index);
-        const auto token =
-            text.substr(index, end == std::string_view::npos ? text.size() - index : end - index);
-        if (token == "?") {
-            pattern.bytes.push_back(0);
-            pattern.mask.push_back(0);
-        } else {
-            unsigned value = 0;
-            for (const char digit : token) {
-                value = (value << 4) | static_cast<unsigned>(digit >= 'A' && digit <= 'F'
-                                                                 ? digit - 'A' + 10
-                                                                 : digit - '0');
-            }
-            pattern.bytes.push_back(static_cast<std::uint8_t>(value));
-            pattern.mask.push_back(0xFF);
-        }
-        index = end == std::string_view::npos ? text.size() : end;
-    }
-    return pattern;
-}
-
-bool matchesAt(const Pattern& pattern, const std::uint8_t* at) {
-    for (std::size_t i = 0; i < pattern.bytes.size(); ++i) {
-        if (pattern.mask[i] != 0 && at[i] != pattern.bytes[i]) return false;
+bool verify(const PatternRef& ref, const std::uint8_t* candidate) {
+    const auto* bytes = dynbright::generated::kPatternBytes.data() + ref.offset;
+    for (std::uint16_t index = 0; index < ref.length; ++index) {
+        const auto bit = static_cast<std::size_t>(ref.offset + index);
+        if ((dynbright::generated::kPatternMask[bit / 8] & (1u << (bit % 8))) == 0) continue;
+        if (candidate[index] != bytes[index]) return false;
     }
     return true;
 }
 
-const std::uint8_t* findIn(const std::uint8_t* begin, const std::uint8_t* end,
-                           const Pattern& pattern, int& hits) {
-    const auto length = pattern.bytes.size();
-    if (length == 0 || static_cast<std::size_t>(end - begin) < length) return nullptr;
-
-    std::size_t lead = 0;
-    while (lead < length && pattern.mask[lead] == 0) ++lead;
-    if (lead == length) return nullptr;
-
-    const std::uint8_t* last = end - length;
-    const std::uint8_t* from = begin;
-    const std::uint8_t* first = nullptr;
-    while (from <= last) {
-        const auto* hayBegin = from + lead;
-        const auto* hayEnd = last + lead + 1;
-        const auto* hit = static_cast<const std::uint8_t*>(
-            std::memchr(hayBegin, pattern.bytes[lead], static_cast<std::size_t>(hayEnd - hayBegin)));
-        if (hit == nullptr) break;
-        const std::uint8_t* candidate = hit - lead;
-        if (matchesAt(pattern, candidate)) {
-            if (first == nullptr) first = candidate;
-            if (++hits >= kAmbiguousAt) return first;
-        }
-        from = candidate + 1;
-    }
-    return first;
-}
-
 struct Scan {
-    std::uintptr_t match{};   // unanchored; the anchor is applied by the caller
+    std::uintptr_t match{};
     int hits{};
 };
 
-// The pattern pool is the deduplicated catalogue: one slot per distinct pattern, so a
-// pattern shared by several builds is compiled once and scanned once. The cache is
-// keyed by pool index, which is exactly the pattern, and the result is unanchored.
+// One pass over the game's executable segments fills every pattern's hits at once. The
+// previous version scanned the whole segment once per set, which is fine for five builds
+// and hopeless for fifty: cost no longer depends on how many builds are compiled in.
 struct Pool {
     std::vector<Scan> scans;
-    std::vector<Pattern> patterns;
+    bool scanned = false;
+    std::size_t scanBytes = 0;
+    int scanSegments = 0;
 
     const Scan& at(std::size_t index) {
-        if (index >= dynbright::generated::kPatterns.size()) {
+        ensureScanned();
+        if (index >= scans.size()) {
             static const Scan empty{};
             return empty;
-        }
-        while (scans.size() <= index) {
-            scans.push_back(Scan{});
-            patterns.push_back(Pattern{});
-        }
-        if (patterns[index].bytes.empty() && scans[index].match == 0 && scans[index].hits == 0) {
-            const auto text = dynbright::generated::kPatterns[index];
-            patterns[index] = compile(text);
-            scan(index);
         }
         return scans[index];
     }
 
 private:
-    void scan(std::size_t index);
+    void ensureScanned();
 };
 
-void Pool::scan(std::size_t index) {
-    struct Search {
-        const Pattern* pattern;
-        Scan* scan;
-    } state{&patterns[index], &scans[index]};
+void Pool::ensureScanned() {
+    if (scanned) return;
+    scanned = true;
+
+    const auto patternCount = dynbright::generated::kPatterns.size();
+    scans.assign(patternCount, Scan{});
+
+    struct Walker {
+        Pool* pool;
+        std::size_t bytes{};
+        int segments{};
+    } state{this};
 
     dl_iterate_phdr(
         [](dl_phdr_info* info, std::size_t, void* data) {
-            auto& search = *static_cast<Search*>(data);
+            auto& walker = *static_cast<Walker*>(data);
             const std::string_view name = info->dlpi_name != nullptr ? info->dlpi_name : "";
             if (name.find(kLibrary) == std::string_view::npos) return 0;
+
             for (int segment = 0; segment < info->dlpi_phnum; ++segment) {
                 const auto& header = info->dlpi_phdr[segment];
                 if (header.p_type != PT_LOAD || (header.p_flags & PF_X) == 0) continue;
+
                 const auto* begin =
                     reinterpret_cast<const std::uint8_t*>(info->dlpi_addr + header.p_vaddr);
                 const auto* end = begin + header.p_memsz;
-                if (const auto* hit = findIn(begin, end, *search.pattern, search.scan->hits);
-                    hit != nullptr) {
-                    search.scan->match = reinterpret_cast<std::uintptr_t>(hit);
-                    if (search.scan->hits >= kAmbiguousAt) return 1;
+                walker.bytes += static_cast<std::size_t>(end - begin);
+                ++walker.segments;
+
+                // Bucket index, read straight from the generated table: for each byte,
+                // the patterns whose anchor is that byte. Everything else is skipped with
+                // one comparison, so a segment is read once no matter the pattern count.
+                for (const auto* cursor = begin; cursor < end; ++cursor) {
+                    const auto byte = *cursor;
+                    const auto first = dynbright::generated::kBucketStart[byte];
+                    const auto last = dynbright::generated::kBucketStart[byte + 1];
+                    if (first == last) continue;
+
+                    for (auto slot = first; slot < last; ++slot) {
+                        const auto index = dynbright::generated::kBucketOrder[slot];
+                        auto& scan = walker.pool->scans[index];
+                        if (scan.hits >= kAmbiguousAt) continue;
+                        const auto& ref = dynbright::generated::kPatterns[index];
+                        if (cursor < begin + ref.anchorOffset) continue;
+                        const auto* candidate = cursor - ref.anchorOffset;
+                        if (candidate + ref.length > end) continue;
+                        if (!verify(ref, candidate)) continue;
+                        if (scan.match == 0) {
+                            scan.match = reinterpret_cast<std::uintptr_t>(candidate);
+                        }
+                        ++scan.hits;
+                    }
                 }
             }
             return 0;
         },
         &state);
+
+    scanBytes = state.bytes;
+    scanSegments = state.segments;
 }
 
 struct Table {
@@ -213,6 +198,8 @@ struct Table {
     bool ambiguous = false;
     dynbright::signatures::Confidence confidence = dynbright::signatures::Confidence::None;
     bool identified = false;
+    std::size_t scanBytes = 0;
+    int scanSegments = 0;
     std::vector<dynbright::signatures::RejectedSet> rejected;
 };
 
@@ -238,10 +225,12 @@ bool resolveSet(Pool& pool, const dynbright::generated::SignatureSet& set, Table
         const auto& scan = pool.at(entry.pattern);
         auto address = scan.match != 0 ? scan.match + static_cast<std::uintptr_t>(entry.anchor) : 0;
 
+        // Re-check the bytes at the pattern start, not at the anchored address: the
+        // pattern describes the code, the anchor only points into it.
         bool verified = false;
         if (address != 0) {
-            verified = matchesAt(pool.patterns[entry.pattern],
-                                 reinterpret_cast<const std::uint8_t*>(address));
+            verified = verify(dynbright::generated::kPatterns[entry.pattern],
+                              reinterpret_cast<const std::uint8_t*>(scan.match));
             if (!verified) address = 0;
         }
         const bool hitAmbiguity = scan.hits >= kAmbiguousAt;
@@ -311,6 +300,8 @@ Table& table() {
         }
 
         chosen.rejected = std::move(rejected);
+        chosen.scanBytes = pool.scanBytes;
+        chosen.scanSegments = pool.scanSegments;
         if (chosen.required > 0 && chosen.resolved == chosen.required) {
             chosen.confidence = fullMatches > 1 ? dynbright::signatures::Confidence::Ambiguous
                                                 : dynbright::signatures::Confidence::Inferred;
@@ -372,5 +363,10 @@ std::uintptr_t dimensionId() noexcept { return addressOf(SignatureId::BlockSourc
 std::uintptr_t normalTick() noexcept { return addressOf(SignatureId::NormalTick); }
 std::span<const Resolution> report() noexcept { return table().resolutions; }
 std::span<const RejectedSet> rejectedSets() noexcept { return table().rejected; }
+
+ScanCost scanCost() noexcept {
+    return ScanCost{table().scanBytes, table().scanSegments,
+                    static_cast<int>(dynbright::generated::kPatterns.size())};
+}
 
 }  // namespace dynbright::signatures

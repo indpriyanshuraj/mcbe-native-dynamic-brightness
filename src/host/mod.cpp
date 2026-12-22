@@ -229,6 +229,23 @@ void setConfigValue(const char* key, const char* value) {
             return;
         }
 
+        if (name == "deleteLogs") {
+            std::size_t removed = 0;
+            std::error_code ignored;
+            for (const auto& entry : std::filesystem::directory_iterator(
+                     g_configPath.parent_path(), ignored)) {
+                const auto filename = entry.path().filename().string();
+                if (filename.rfind("DynamicBrightness", 0) == 0 &&
+                    entry.path().extension() == ".log") {
+                    std::filesystem::remove(entry.path(), ignored);
+                    if (!ignored) ++removed;
+                }
+            }
+            // Written after the delete, so the file records that the delete happened.
+            logWarn(fmt::format("deleted {} log file(s)", removed));
+            return;
+        }
+
         if (name == "resetBrightness" || name == "resetAll") {
             // Both the legacy entry and the schema node dispatch the click, so one tap
             // arrives twice. Ignore the repeat rather than resetting and re-saving.
@@ -287,6 +304,12 @@ public:
 
         logReport();
         logSummary();
+        {
+            const auto cost = dynbright::signatures::scanCost();
+            logInfo(fmt::format("scanned {:.1f} MB across {} segment(s) for {} pattern(s)",
+                                static_cast<double>(cost.bytes) / (1024.0 * 1024.0),
+                                cost.segments, cost.patterns));
+        }
         logInfo(fmt::format("build {} · {} via {} · {}/{} signatures", 
                        dynbright::signatures::activeVersion().empty()
                            ? std::string_view("unrecognised")
