@@ -135,6 +135,15 @@ void Controller::restoreNow() {
 void Controller::update(int dayTicks, int dimensionId, bool clockAvailable) {
     std::lock_guard lock(m_mutex);
     if (!m_active || m_target == nullptr) return;
+
+    // Fast path: with adaptive off the value changes only when the settings or the
+    // dimension do, so most ticks can answer from what was last applied instead of
+    // recomputing the ramp and the encoding. This runs twenty times a second.
+    if (!m_settings.adaptive) {
+        const float fixed = brightnessFor(m_settings, dimensionId);
+        if (m_patched && fixed == m_current) return;
+    }
+
     const bool daylight = daylightApplies(m_settings, dimensionId);
     const float strength = dynbright::encoding::effectiveStrength(
         m_settings.adaptive, clockAvailable, daylight,

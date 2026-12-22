@@ -18,15 +18,15 @@ namespace dynbright::config {
 inline constexpr int CurrentSchema = 1;
 
 struct Settings {
-    float brightOverworld = 15.0f;
-    float brightNether = 15.0f;
-    float brightEnd = 15.0f;
-    float brightCustom = 15.0f;
+    float brightOverworld = 10.0f;
+    float brightNether = 10.0f;
+    float brightEnd = 10.0f;
+    float brightCustom = 10.0f;
     // Used when the game cannot report a dimension at all, which is not the same as a
     // custom dimension: one is a dimension we do not recognise, the other is no answer.
-    float brightUnknown = 15.0f;
+    float brightUnknown = 10.0f;
     bool adaptive = false;
-    float nightStrength = 15.0f;
+    float nightStrength = 10.0f;
     int fadeSeconds = 50;
     bool dimOverworld = true;
     bool dimNether = false;
@@ -36,7 +36,8 @@ struct Settings {
     // Diagnostics. Both default on: a log nobody can read is worse than a log that is
     // written twice, and the file is the only one a phone user can reach.
     bool logToLogcat = true;
-    bool logToFile = true;
+    // Off by default: a fresh install should not scatter log files until someone asks.
+    bool logToFile = false;
 };
 
 // Rejects anything that is not wholly a finite number, so a malformed value is

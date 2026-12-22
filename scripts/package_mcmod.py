@@ -66,7 +66,12 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--so", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
-    parser.add_argument("--icon", type=Path)
+    parser.add_argument(
+        "--icon",
+        type=Path,
+        help="package icon; assets/icon-128.png is used when this is omitted, because a "
+             "512 px master is 300 KB of an archive that ships over mobile data",
+    )
     parser.add_argument("--no-colour", action="store_true")
     args = parser.parse_args()
     use_colour = not args.no_colour and sys.stdout.isatty()
@@ -86,6 +91,11 @@ def main() -> int:
         raise SystemExit("cannot package: versions.toml has no 'supported' list")
     if not args.so.is_file():
         raise SystemExit(f"library not found: {args.so}")
+
+    if args.icon is None:
+        small = root / "assets" / "icon-128.png"
+        if small.is_file():
+            args.icon = small
 
     # A package without an icon installs with a blank tile, and nothing says why.
     if args.icon is None or not args.icon.is_file():
@@ -132,7 +142,9 @@ def main() -> int:
 
     args.out.mkdir(parents=True, exist_ok=True)
     archive = args.out / "DynamicBrightness.mcmod"
-    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
+    # Level 9: the library is the bulk of the archive and deflate still gains on it,
+    # while the icon is already-compressed pixels that gain nothing.
+    with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as bundle:
         bundle.writestr("manifest.json", json.dumps(manifest, separators=(",", ":")))
         bundle.write(args.so, args.so.name)
         if args.icon and args.icon.is_file():

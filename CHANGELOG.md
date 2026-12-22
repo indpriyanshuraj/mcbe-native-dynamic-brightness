@@ -11,6 +11,23 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.6] - 2026-12-22
+
+### Changed
+
+- Defaults are what a fresh install should feel like: brightness 10 in every dimension and
+  at night, and file logging **off**. A new install writes no log file until it is asked to.
+- The package ships a 128 px icon instead of the 512 px master. The master was 300 KB of a
+  540 KB archive, and it is already-compressed pixels that deflate cannot shrink - it
+  actually grew by 95 bytes.
+- The archive is written with maximum deflate instead of the default level.
+
+### Fixed
+
+- The tick recomputed the ramp and the encoding twenty times a second even with adaptive
+  off, when the answer could only change with the settings or the dimension. It now answers
+  from what was last applied.
+
 ## [0.1.1-rc.5] - 2026-12-22
 
 ### Changed
@@ -359,7 +376,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.5...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.6...develop
+[0.1.1-rc.6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.6
 [0.1.1-rc.5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.5
 [0.1.1-rc.4]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.4
 [0.1.1-rc.3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.3
