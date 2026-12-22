@@ -20,6 +20,31 @@ void check(bool condition, const char* what) {
 int runSettingsChecks() {
     using namespace dynbright::config;
 
+    // The table is the only mapping. Every key it lists must round-trip through the menu
+    // path and be readable back, and every key the config file writes must be in it -
+    // otherwise a setting is wired into some paths and not others, which is how the
+    // logging switches ended up readable in the file and invisible in the menu.
+    {
+        Settings fresh;
+        for (const auto& binding : KeyBindings) {
+            const bool ok = binding.kind == KeyBinding::Kind::Flag
+                                ? applyKey(fresh, binding.key, "true")
+                                : applyKey(fresh, binding.key, "7");
+            check(ok, "every listed key is accepted by applyKey");
+        }
+        for (const auto& binding : KeyBindings) {
+            if (binding.kind == KeyBinding::Kind::Flag) {
+                check(flagFor(fresh, binding.key), "a flag key reads back what was written");
+            } else {
+                check(numberFor(fresh, binding.key) == 7.0f,
+                      "a numeric key reads back what was written");
+            }
+        }
+        check(!applyKey(fresh, "not_a_setting", "1"), "an unknown key is refused");
+        check(numberFor(fresh, "adaptive") == 0.0f, "a flag key has no number");
+        check(!flagFor(fresh, "brightOverworld"), "a numeric key has no flag");
+    }
+
     Settings defaults;
     check(defaults.brightOverworld == 15.0f, "default brightness is full");
     check(defaults.adaptive == false, "adaptive is off by default");

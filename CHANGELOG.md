@@ -11,6 +11,24 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.1] - 2026-12-22
+
+### Changed
+
+- Version numbering moves to `0.1.1-rc.1`. Semantic versioning compares prerelease
+  identifiers lexically, so `0.1.0-rc10` sorts *below* `0.1.0-rc4` - the catalogue picked
+  rc4 as the latest release and would never have picked rc13. Bumping the patch puts this
+  release above every `0.1.0-*` tag regardless of identifiers, and the dot before the
+  number from now on (`-rc.2`, `-rc.10`) keeps the ordering numeric.
+
+### Fixed
+
+- A setting could be added to some paths and not others. `applyKey`, the menu's read path
+  and the config file each kept their own list of keys, which is how the logging switches
+  ended up readable from the file and invisible in the menu. There is now one table in
+  `settings.hpp`, read by all three, and a test that walks it: every key is accepted, every
+  key reads back what was written, and an unknown key is refused.
+
 ## [0.1.0-rc13] - 2026-12-21
 
 ### Fixed
@@ -267,7 +285,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.0-rc13...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.1...develop
+[0.1.1-rc.1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.1
 [0.1.0-rc13]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc13
 [0.1.0-rc12]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc12
 [0.1.0-rc11]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc11

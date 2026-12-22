@@ -158,37 +158,12 @@ void onKeybind(bool isDown) {
 
 float settingsNumber(const char* key) {
     if (key == nullptr) return 0.0f;
-    const std::string_view name{key};
-    if (name == "brightOverworld") return g_settings.brightOverworld;
-    if (name == "brightNether") return g_settings.brightNether;
-    if (name == "brightEnd") return g_settings.brightEnd;
-    if (name == "brightCustom") return g_settings.brightCustom;
-    if (name == "brightUnknown") return g_settings.brightUnknown;
-    if (name == "nightStrength") return g_settings.nightStrength;
-    if (name == "fadeSeconds") return static_cast<float>(g_settings.fadeSeconds);
-    return 0.0f;
+    return dynbright::config::numberFor(g_settings, key);
 }
 
 bool settingsFlag(const char* key) {
     if (key == nullptr) return false;
-    const std::string_view name{key};
-    if (name == "adaptive") return g_settings.adaptive;
-    if (name == "dimOverworld") return g_settings.dimOverworld;
-    if (name == "dimNether") return g_settings.dimNether;
-    if (name == "dimEnd") return g_settings.dimEnd;
-    if (name == "dimCustom") return g_settings.dimCustom;
-    if (name == "dimUnknown") return g_settings.dimUnknown;
-    if (name == "logToLogcat") return g_settings.logToLogcat;
-    if (name == "logToFile") return g_settings.logToFile;
-    return false;
-}
-
-bool isEnabled() { return g_active.load(std::memory_order_relaxed); }
-
-void setEnabled(bool enabled) {
-    g_active.store(enabled, std::memory_order_relaxed);
-    g_controller.setActive(enabled);
-    if (!enabled) g_controller.restoreNow();
+    return dynbright::config::flagFor(g_settings, key);
 }
 
 void setConfigValue(const char* key, const char* value) {

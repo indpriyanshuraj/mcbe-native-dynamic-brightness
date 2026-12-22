@@ -78,37 +78,85 @@ inline Settings clamp(Settings settings) {
     return settings;
 }
 
+// One table, three readers. The menu writes through applyKey, the menu reads through
+// numberFor and flagFor, and the config file has its own key list. Keeping the mapping in
+// one place is the difference between "a new setting is wired everywhere" and "a new
+// setting is wired into two of the four paths and nobody notices" - which is exactly what
+// happened to the logging switches.
+struct KeyBinding {
+    enum class Kind { Number, Flag, Integer } kind;
+    std::string_view key;
+    float Settings::* number;
+    bool Settings::* flag;
+    int Settings::* integer;
+};
+
+inline constexpr KeyBinding KeyBindings[] = {
+    {KeyBinding::Kind::Number, "brightOverworld", &Settings::brightOverworld, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightNether", &Settings::brightNether, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightEnd", &Settings::brightEnd, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightCustom", &Settings::brightCustom, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightUnknown", &Settings::brightUnknown, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "nightStrength", &Settings::nightStrength, nullptr, nullptr},
+    {KeyBinding::Kind::Integer, "fadeSeconds", nullptr, nullptr, &Settings::fadeSeconds},
+    {KeyBinding::Kind::Flag, "adaptive", nullptr, &Settings::adaptive, nullptr},
+    {KeyBinding::Kind::Flag, "dimOverworld", nullptr, &Settings::dimOverworld, nullptr},
+    {KeyBinding::Kind::Flag, "dimNether", nullptr, &Settings::dimNether, nullptr},
+    {KeyBinding::Kind::Flag, "dimEnd", nullptr, &Settings::dimEnd, nullptr},
+    {KeyBinding::Kind::Flag, "dimCustom", nullptr, &Settings::dimCustom, nullptr},
+    {KeyBinding::Kind::Flag, "dimUnknown", nullptr, &Settings::dimUnknown, nullptr},
+    {KeyBinding::Kind::Flag, "logToLogcat", nullptr, &Settings::logToLogcat, nullptr},
+    {KeyBinding::Kind::Flag, "logToFile", nullptr, &Settings::logToFile, nullptr},
+};
+
+[[nodiscard]] inline const KeyBinding* findBinding(std::string_view key) {
+    for (const auto& binding : KeyBindings) {
+        if (binding.key == key) return &binding;
+    }
+    return nullptr;
+}
+
+// What the menu shows for a numeric key, or 0 for a key that is not one.
+[[nodiscard]] inline float numberFor(const Settings& settings, std::string_view key) {
+    const KeyBinding* binding = findBinding(key);
+    if (binding == nullptr) return 0.0f;
+    if (binding->kind == KeyBinding::Kind::Number) return settings.*(binding->number);
+    if (binding->kind == KeyBinding::Kind::Integer) {
+        return static_cast<float>(settings.*(binding->integer));
+    }
+    return 0.0f;
+}
+
+// What the menu shows for a switch, or false for a key that is not one.
+[[nodiscard]] inline bool flagFor(const Settings& settings, std::string_view key) {
+    const KeyBinding* binding = findBinding(key);
+    if (binding == nullptr || binding->kind != KeyBinding::Kind::Flag) return false;
+    return settings.*(binding->flag);
+}
+
 // Returns false for a key this build does not know, so a caller can log it rather
 // than silently dropping the change.
 inline bool applyKey(Settings& settings, std::string_view key, std::string_view value) {
-    float number = 0.0f;
-    const bool numeric = parseFloat(value, number);
-    const auto setNumber = [&](float& field) {
-        if (!numeric) return false;
-        field = number;
-        return true;
-    };
+    const KeyBinding* binding = findBinding(key);
+    if (binding == nullptr) return false;
 
-    bool accepted = true;
-    if (key == "brightOverworld") accepted = setNumber(settings.brightOverworld);
-    else if (key == "brightNether") accepted = setNumber(settings.brightNether);
-    else if (key == "brightEnd") accepted = setNumber(settings.brightEnd);
-    else if (key == "brightCustom") accepted = setNumber(settings.brightCustom);
-    else if (key == "brightUnknown") accepted = setNumber(settings.brightUnknown);
-    else if (key == "nightStrength") accepted = setNumber(settings.nightStrength);
-    else if (key == "fadeSeconds") {
-        accepted = numeric;
-        if (accepted) settings.fadeSeconds = static_cast<int>(number);
+    switch (binding->kind) {
+        case KeyBinding::Kind::Number: {
+            float number = 0.0f;
+            if (!parseFloat(value, number)) return false;
+            settings.*(binding->number) = number;
+            break;
+        }
+        case KeyBinding::Kind::Integer: {
+            float number = 0.0f;
+            if (!parseFloat(value, number)) return false;
+            settings.*(binding->integer) = static_cast<int>(number);
+            break;
+        }
+        case KeyBinding::Kind::Flag:
+            settings.*(binding->flag) = parseFlag(value);
+            break;
     }
-    else if (key == "adaptive") settings.adaptive = parseFlag(value);
-    else if (key == "dimOverworld") settings.dimOverworld = parseFlag(value);
-    else if (key == "dimNether") settings.dimNether = parseFlag(value);
-    else if (key == "dimEnd") settings.dimEnd = parseFlag(value);
-    else if (key == "dimCustom") settings.dimCustom = parseFlag(value);
-    else if (key == "dimUnknown") settings.dimUnknown = parseFlag(value);
-    else return false;
-
-    if (!accepted) return false;
     settings = clamp(settings);
     return true;
 }
