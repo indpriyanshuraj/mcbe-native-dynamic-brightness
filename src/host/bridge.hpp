@@ -24,6 +24,11 @@ const char* diagnosticsText();
 // The About row: what this is and where to find it.
 const char* aboutText();
 
+// Menu registration outcome, written to the log file. The preloader logs its own
+// rejections under a different tag, so without this a failed registration is silent
+// everywhere a user can look.
+void logMenuOutcome(const char* text);
+
 // The saved value for a key, so the menu opens on what the file says rather than on the
 // schema's defaults. The launcher has no API to push values in, so they arrive as each
 // node's defaultValue at registration.

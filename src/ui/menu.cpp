@@ -285,11 +285,47 @@ void attach(pl::mod::ModContext& context) {
             dynbright::host::setConfigValue(k.c_str(), v.c_str());
         });
 
+    // Legacy entries as well as the schema below. The launcher renders a module page from
+    // these, and a module with none is a module that never appears - which is exactly what
+    // the schema-only version did. BedrockTools has always registered both.
+    {
+        using CT = pl::modmenu::ConfigType;
+        const auto slider = [&](const char* key, const char* title) {
+            settings.config(key, title, CT::SliderFloat, number(key), "0", "15");
+        };
+        slider("brightOverworld", "Overworld");
+        slider("brightNether", "Nether");
+        slider("brightEnd", "The End");
+        slider("brightCustom", "Custom");
+        slider("brightUnknown", "Unknown");
+        settings.config("adaptive", "Adaptive Brightness", CT::Toggle, flag("adaptive"));
+        settings.config("nightStrength", "Night Brightness", CT::SliderFloat,
+                        number("nightStrength"), "0", "15", "adaptive");
+        settings.config("fadeSeconds", "Fade Duration", CT::SliderInt,
+                        integer("fadeSeconds"), "0", "50", "adaptive");
+        settings.config("dimOverworld", "Overworld clock", CT::Toggle, flag("dimOverworld"), {}, {}, "adaptive");
+        settings.config("dimNether", "Nether clock", CT::Toggle, flag("dimNether"), {}, {}, "adaptive");
+        settings.config("dimEnd", "End clock", CT::Toggle, flag("dimEnd"), {}, {}, "adaptive");
+        settings.config("dimCustom", "Custom clock", CT::Toggle, flag("dimCustom"), {}, {}, "adaptive");
+        settings.config("dimUnknown", "Unknown clock", CT::Toggle, flag("dimUnknown"), {}, {}, "adaptive");
+        settings.config("logToLogcat", "Log to logcat", CT::Toggle, flag("logToLogcat"));
+        settings.config("logToFile", "Log to file", CT::Toggle, flag("logToFile"));
+        settings.config("keybind", "Toggle Keybind", CT::Keybind);
+        settings.config("resetBrightness", "Reset Brightness", CT::Button, "true");
+        settings.config("resetAll", "Reset All Settings", CT::Button, "true");
+    }
+
     if (!settings.registerModule()) {
         context.logger().error("settings module registration failed");
+        dynbright::host::logMenuOutcome("settings module registration FAILED");
         return;
     }
-    pl::modmenu::setConfigSchemaJson(kSettingsId, schemaJson());
+    dynbright::host::logMenuOutcome("settings module registered");
+    // The result matters: a rejected schema leaves the module with only the legacy entries
+    // above, and the rejection itself is logged under the preloader's tag, where a user
+    // would never look.
+    const bool schemaAccepted = pl::modmenu::setConfigSchemaJson(kSettingsId, schemaJson());
+    context.logger().info("settings schema accepted: {}", schemaAccepted ? "yes" : "no");
 
     pl::modmenu::ModuleBuilder toggle(kToggleId, "Dynamic Brightness Toggle");
     toggle.description("Turns the brightness change on and off, without a restart.")
@@ -303,10 +339,13 @@ void attach(pl::mod::ModContext& context) {
 
     if (!toggle.registerModule()) {
         context.logger().error("toggle module registration failed");
+        dynbright::host::logMenuOutcome("toggle module registration FAILED");
         return;
     }
+    dynbright::host::logMenuOutcome("toggle module registered");
 
     attachOverlay(context);
+    dynbright::host::logMenuOutcome("mod menu registered: settings and toggle");
     context.logger().info("mod menu registered: settings and toggle");
 }
 

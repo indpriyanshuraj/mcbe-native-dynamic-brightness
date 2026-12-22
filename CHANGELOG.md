@@ -11,6 +11,22 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.3] - 2026-12-22
+
+### Fixed
+
+- The modules did not appear in the launcher's mod menu. Comparing against the working
+  BedrockTools branch showed the difference: it registers a legacy config entry for every
+  setting through `ModuleBuilder::config()`, and only then adds the V2 schema. This mod
+  registered the schema alone, so a module carried no entries for the launcher to draw a
+  page from. Every setting is now registered both ways.
+
+### Added
+
+- The log file records what the menu did: each module's registration result, and whether
+  the preloader accepted the schema. The preloader logs its own rejections under its own
+  tag, where nobody would look.
+
 ## [0.1.1-rc.2] - 2026-12-22
 
 ### Fixed
@@ -300,7 +316,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.2...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.3...develop
+[0.1.1-rc.3]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.3
 [0.1.1-rc.2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.2
 [0.1.1-rc.1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.1
 [0.1.0-rc13]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc13

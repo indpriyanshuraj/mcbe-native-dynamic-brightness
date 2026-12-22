@@ -135,6 +135,8 @@ namespace dynbright::host {
 
 const char* diagnosticsText() { return g_diagnostics.c_str(); }
 
+void logMenuOutcome(const char* text) { logInfo(std::string("menu: ") + (text ? text : "")); }
+
 const char* aboutText() {
     static std::string text = [] {
         std::string value = "Dynamic Brightness ";
