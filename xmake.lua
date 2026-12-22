@@ -52,7 +52,8 @@ target("dynamicbrightness")
         add_cxflags("-fPIC", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions")
         add_cxxflags("-fno-rtti")
         add_shflags("-Wl,--gc-sections", "-Wl,--hash-style=gnu", "-Wl,-z,max-page-size=16384",
-                    "-Wl,-soname,libDynamicBrightness.so", "-Wl,--icf=all", "-Wl,-O1")
+                    "-Wl,-soname,libDynamicBrightness.so", "-Wl,--icf=all", "-Wl,-O1",
+                    "-Wl,--no-undefined")
         add_links("android", "log")
     end
 
@@ -76,7 +77,8 @@ target("dynamicbrightness_mcmod")
         add_cxflags("-fPIC", "-O2", "-ffunction-sections", "-fdata-sections", "-fexceptions")
         add_cxxflags("-fno-rtti")
         add_shflags("-Wl,--gc-sections", "-Wl,--hash-style=gnu", "-Wl,-z,max-page-size=16384",
-                    "-Wl,-soname,libDynamicBrightness.so", "-Wl,--icf=all", "-Wl,-O1")
+                    "-Wl,-soname,libDynamicBrightness.so", "-Wl,--icf=all", "-Wl,-O1",
+                    "-Wl,--no-undefined")
         add_links("android", "log")
     end
 

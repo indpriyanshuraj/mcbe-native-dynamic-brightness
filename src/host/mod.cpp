@@ -166,6 +166,14 @@ bool settingsFlag(const char* key) {
     return dynbright::config::flagFor(g_settings, key);
 }
 
+bool isEnabled() { return g_active.load(std::memory_order_relaxed); }
+
+void setEnabled(bool enabled) {
+    g_active.store(enabled, std::memory_order_relaxed);
+    g_controller.setActive(enabled);
+    if (!enabled) g_controller.restoreNow();
+}
+
 void setConfigValue(const char* key, const char* value) {
     if (key != nullptr) {
         const std::string_view name{key};

@@ -11,6 +11,21 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.2] - 2026-12-22
+
+### Fixed
+
+- The library could not be loaded at all: `dlopen failed: cannot locate symbol
+  "_ZN9dynbright4host9isEnabledEv"`. `setEnabled` and `isEnabled` had been deleted from
+  `mod.cpp` while the settings key table was introduced, so the menu referenced two
+  functions that no longer existed. Both are back.
+
+### Changed
+
+- The shared targets link with `-Wl,--no-undefined`, so a missing definition fails the build
+  instead of failing at `dlopen` on a phone. A shared library is allowed to carry undefined
+  symbols by default, which is why a green build shipped a library that could not load.
+
 ## [0.1.1-rc.1] - 2026-12-22
 
 ### Changed
@@ -285,7 +300,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.1...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.2...develop
+[0.1.1-rc.2]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.2
 [0.1.1-rc.1]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.1
 [0.1.0-rc13]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc13
 [0.1.0-rc12]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.0-rc12
