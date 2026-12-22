@@ -57,7 +57,9 @@ def default_config(root: Path) -> str:
         "logToLogcat", "logToFile",
     )}
     ordered = {"schema": 1, **ordered}
-    return json.dumps(ordered, indent=2) + "\n"
+    # Minified to match what the mod writes on save, so the file does not change shape
+    # the first time a setting is touched.
+    return json.dumps(ordered, separators=(",", ":")) + "\n"
 
 
 def main() -> int:
