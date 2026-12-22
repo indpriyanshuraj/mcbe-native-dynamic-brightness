@@ -46,7 +46,15 @@ std::chrono::steady_clock::time_point g_schemaDirtyAt{};
 std::string g_lastResetKey;
 std::chrono::steady_clock::time_point g_lastResetAt{};
 
-void pushSchemaIfDue(bool force);
+// The tick is the only timer this mod has, so it also flushes the deferred schema push.
+void pushSchemaIfDue(bool force) {
+    if (!g_schemaDirty || g_settingsHook == nullptr) return;
+    const auto now = std::chrono::steady_clock::now();
+    if (!force && now - g_schemaDirtyAt < std::chrono::milliseconds(250)) return;
+    g_schemaDirty = false;
+    g_settingsHook();
+}
+
 
 // logcat is unreachable from a launcher: its log viewer runs `logcat --pid <launcher pid>`,
 // and the mod lives in the game's process. So every line also goes to a file next to the
@@ -192,15 +200,6 @@ void setEnabled(bool enabled) {
     g_controller.setActiveAndRestore(enabled);
     logInfo(fmt::format("brightness {}", enabled ? "on" : "off"));
     if (changed && g_enabledHook != nullptr) g_enabledHook(enabled);
-}
-
-// The tick is the only timer this mod has, so it also flushes the deferred schema push.
-void pushSchemaIfDue(bool force) {
-    if (!g_schemaDirty || g_settingsHook == nullptr) return;
-    const auto now = std::chrono::steady_clock::now();
-    if (!force && now - g_schemaDirtyAt < std::chrono::milliseconds(250)) return;
-    g_schemaDirty = false;
-    g_settingsHook();
 }
 
 void setEnabledChangedHook(void (*hook)(bool)) { g_enabledHook = hook; }
