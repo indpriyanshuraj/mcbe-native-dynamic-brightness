@@ -40,6 +40,18 @@ bool readFlag(const nlohmann::json& json, const char* key, bool fallback) {
     return it->get<bool>();
 }
 
+int readInt(const nlohmann::json& json, const char* key, int fallback) {
+    const auto it = json.find(key);
+    if (it == json.end() || !it->is_number_integer()) return fallback;
+    return it->get<int>();
+}
+
+std::string readText(const nlohmann::json& json, const char* key, const std::string& fallback) {
+    const auto it = json.find(key);
+    if (it == json.end() || !it->is_string()) return fallback;
+    return it->get<std::string>();
+}
+
 }  // namespace
 
 namespace dynbright::config {
@@ -72,6 +84,9 @@ Settings load(const std::filesystem::path& file) {
     settings.dimUnknown = readFlag(json, "dimUnknown", settings.dimUnknown);
     settings.logToLogcat = readFlag(json, "logToLogcat", settings.logToLogcat);
     settings.logToFile = readFlag(json, "logToFile", settings.logToFile);
+    settings.logLevel = readInt(json, "logLevel", settings.logLevel);
+    settings.forceDimension = readText(json, "forceDimension", settings.forceDimension);
+    settings.forceClock = readText(json, "forceClock", settings.forceClock);
     return clamp(settings);
 }
 
@@ -93,6 +108,9 @@ std::string toJson(const Settings& settings) {
         {"dimUnknown", settings.dimUnknown},
         {"logToLogcat", settings.logToLogcat},
         {"logToFile", settings.logToFile},
+        {"logLevel", settings.logLevel},
+        {"forceDimension", settings.forceDimension},
+        {"forceClock", settings.forceClock},
     };
     // Minified: the file is machine state, and a pretty copy is three times the bytes
     // for a human who will read the menu instead.

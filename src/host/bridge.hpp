@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 // The seam the optional menu layer talks through. It is a plain header on
 // purpose: the menu target is the only consumer, and it must not pull core
 // modules into its translation unit.
@@ -45,6 +47,7 @@ void logMenuOutcome(const char* text);
 // node's defaultValue at registration.
 float settingsNumber(const char* key);
 bool settingsFlag(const char* key);
+std::string settingsText(const char* key);
 
 // Called by the menu for a settings change. Values arrive as strings because
 // that is what the launcher sends; parsing and clamping happen in the host.

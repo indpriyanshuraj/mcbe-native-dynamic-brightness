@@ -35,9 +35,17 @@ struct Settings {
     bool dimUnknown = true;
     // Diagnostics. Both default on: a log nobody can read is worse than a log that is
     // written twice, and the file is the only one a phone user can reach.
+    // 0 off, 1 error, 2 warn, 3 info, 4 debug. Filters both sinks.
+    int logLevel = 2;
     bool logToLogcat = true;
     // Off by default: a fresh install should not scatter log files until someone asks.
     bool logToFile = false;
+
+    // Debug overrides. "auto" means use what the game reports; anything else replaces it
+    // before brightness is chosen, so a dimension or a time of day can be tested without
+    // walking through a portal or waiting for sunset.
+    std::string forceDimension = "auto";
+    std::string forceClock = "auto";
 };
 
 // Rejects anything that is not wholly a finite number, so a malformed value is
@@ -76,6 +84,20 @@ inline Settings clamp(Settings settings) {
     settings.nightStrength =
         std::clamp(settings.nightStrength, MinNightStrength, MaxStrength);
     settings.fadeSeconds = std::clamp(settings.fadeSeconds, 0, 50);
+    settings.logLevel = std::clamp(settings.logLevel, 0, 4);
+
+    // A typo in the file must not leave the mod forcing a dimension that does not exist.
+    static constexpr std::string_view kDimensions[] = {"auto", "overworld", "nether", "end",
+                                                       "custom", "unknown"};
+    static constexpr std::string_view kClocks[] = {"auto", "day", "night", "unavailable"};
+    const auto known = [](const std::string& value, const auto& allowed) {
+        for (const auto& option : allowed) {
+            if (value == option) return true;
+        }
+        return false;
+    };
+    if (!known(settings.forceDimension, kDimensions)) settings.forceDimension = "auto";
+    if (!known(settings.forceClock, kClocks)) settings.forceClock = "auto";
     return settings;
 }
 
@@ -85,29 +107,33 @@ inline Settings clamp(Settings settings) {
 // setting is wired into two of the four paths and nobody notices" - which is exactly what
 // happened to the logging switches.
 struct KeyBinding {
-    enum class Kind { Number, Flag, Integer } kind;
+    enum class Kind { Number, Flag, Integer, Text } kind;
     std::string_view key;
     float Settings::* number;
     bool Settings::* flag;
     int Settings::* integer;
+    std::string Settings::* text;
 };
 
 inline constexpr KeyBinding KeyBindings[] = {
-    {KeyBinding::Kind::Number, "brightOverworld", &Settings::brightOverworld, nullptr, nullptr},
-    {KeyBinding::Kind::Number, "brightNether", &Settings::brightNether, nullptr, nullptr},
-    {KeyBinding::Kind::Number, "brightEnd", &Settings::brightEnd, nullptr, nullptr},
-    {KeyBinding::Kind::Number, "brightCustom", &Settings::brightCustom, nullptr, nullptr},
-    {KeyBinding::Kind::Number, "brightUnknown", &Settings::brightUnknown, nullptr, nullptr},
-    {KeyBinding::Kind::Number, "nightStrength", &Settings::nightStrength, nullptr, nullptr},
-    {KeyBinding::Kind::Integer, "fadeSeconds", nullptr, nullptr, &Settings::fadeSeconds},
-    {KeyBinding::Kind::Flag, "adaptive", nullptr, &Settings::adaptive, nullptr},
-    {KeyBinding::Kind::Flag, "dimOverworld", nullptr, &Settings::dimOverworld, nullptr},
-    {KeyBinding::Kind::Flag, "dimNether", nullptr, &Settings::dimNether, nullptr},
-    {KeyBinding::Kind::Flag, "dimEnd", nullptr, &Settings::dimEnd, nullptr},
-    {KeyBinding::Kind::Flag, "dimCustom", nullptr, &Settings::dimCustom, nullptr},
-    {KeyBinding::Kind::Flag, "dimUnknown", nullptr, &Settings::dimUnknown, nullptr},
-    {KeyBinding::Kind::Flag, "logToLogcat", nullptr, &Settings::logToLogcat, nullptr},
-    {KeyBinding::Kind::Flag, "logToFile", nullptr, &Settings::logToFile, nullptr},
+    {KeyBinding::Kind::Number, "brightOverworld", &Settings::brightOverworld, nullptr, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightNether", &Settings::brightNether, nullptr, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightEnd", &Settings::brightEnd, nullptr, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightCustom", &Settings::brightCustom, nullptr, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "brightUnknown", &Settings::brightUnknown, nullptr, nullptr, nullptr},
+    {KeyBinding::Kind::Number, "nightStrength", &Settings::nightStrength, nullptr, nullptr, nullptr},
+    {KeyBinding::Kind::Integer, "fadeSeconds", nullptr, nullptr, &Settings::fadeSeconds, nullptr},
+    {KeyBinding::Kind::Flag, "adaptive", nullptr, &Settings::adaptive, nullptr, nullptr},
+    {KeyBinding::Kind::Flag, "dimOverworld", nullptr, &Settings::dimOverworld, nullptr, nullptr},
+    {KeyBinding::Kind::Flag, "dimNether", nullptr, &Settings::dimNether, nullptr, nullptr},
+    {KeyBinding::Kind::Flag, "dimEnd", nullptr, &Settings::dimEnd, nullptr, nullptr},
+    {KeyBinding::Kind::Flag, "dimCustom", nullptr, &Settings::dimCustom, nullptr, nullptr},
+    {KeyBinding::Kind::Flag, "dimUnknown", nullptr, &Settings::dimUnknown, nullptr, nullptr},
+    {KeyBinding::Kind::Flag, "logToLogcat", nullptr, &Settings::logToLogcat, nullptr, nullptr},
+    {KeyBinding::Kind::Flag, "logToFile", nullptr, &Settings::logToFile, nullptr, nullptr},
+    {KeyBinding::Kind::Integer, "logLevel", nullptr, nullptr, &Settings::logLevel, nullptr},
+    {KeyBinding::Kind::Text, "forceDimension", nullptr, nullptr, nullptr, &Settings::forceDimension},
+    {KeyBinding::Kind::Text, "forceClock", nullptr, nullptr, nullptr, &Settings::forceClock},
 };
 
 [[nodiscard]] inline const KeyBinding* findBinding(std::string_view key) {
@@ -126,6 +152,13 @@ inline constexpr KeyBinding KeyBindings[] = {
         return static_cast<float>(settings.*(binding->integer));
     }
     return 0.0f;
+}
+
+// What the menu shows for a text key, or empty for a key that is not one.
+[[nodiscard]] inline std::string textFor(const Settings& settings, std::string_view key) {
+    const KeyBinding* binding = findBinding(key);
+    if (binding == nullptr || binding->kind != KeyBinding::Kind::Text) return {};
+    return settings.*(binding->text);
 }
 
 // What the menu shows for a switch, or false for a key that is not one.
@@ -157,6 +190,9 @@ inline bool applyKey(Settings& settings, std::string_view key, std::string_view 
         case KeyBinding::Kind::Flag:
             settings.*(binding->flag) = parseFlag(value);
             break;
+        case KeyBinding::Kind::Text:
+            settings.*(binding->text) = std::string(value);
+            break;
     }
     settings = clamp(settings);
     return true;
@@ -170,6 +206,29 @@ inline void resetBrightness(Settings& settings) {
     settings.brightEnd = defaults.brightEnd;
     settings.brightCustom = defaults.brightCustom;
     settings.brightUnknown = defaults.brightUnknown;
+}
+
+// Adaptive only: the toggle, the night value, the fade and the dimension chips.
+inline void resetAdaptive(Settings& settings) {
+    const Settings defaults;
+    settings.adaptive = defaults.adaptive;
+    settings.nightStrength = defaults.nightStrength;
+    settings.fadeSeconds = defaults.fadeSeconds;
+    settings.dimOverworld = defaults.dimOverworld;
+    settings.dimNether = defaults.dimNether;
+    settings.dimEnd = defaults.dimEnd;
+    settings.dimCustom = defaults.dimCustom;
+    settings.dimUnknown = defaults.dimUnknown;
+}
+
+// Developer options only: verbosity, both sinks and the debug overrides.
+inline void resetDeveloper(Settings& settings) {
+    const Settings defaults;
+    settings.logLevel = defaults.logLevel;
+    settings.logToLogcat = defaults.logToLogcat;
+    settings.logToFile = defaults.logToFile;
+    settings.forceDimension = defaults.forceDimension;
+    settings.forceClock = defaults.forceClock;
 }
 
 // Everything, including the adaptive options and the diagnostics switches.

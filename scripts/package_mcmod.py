@@ -38,14 +38,16 @@ def default_config(root: Path) -> str:
     body = header[header.index("struct Settings {") : header.index("};", header.index("struct Settings {"))]
     values: dict[str, object] = {}
     for kind, name, literal in re.findall(
-        r"\b(float|bool|int)\s+(\w+)\s*=\s*([^;]+);", body
+        r"\b(float|bool|int|std::string)\s+(\w+)\s*=\s*([^;]+);", body
     ):
         if kind == "float":
             values[name] = float(literal.rstrip("f"))
         elif kind == "int":
             values[name] = int(literal)
-        else:
+        elif kind == "bool":
             values[name] = literal.strip() == "true"
+        else:
+            values[name] = literal.strip().strip('"')
     if len(values) < 10:
         raise SystemExit("could not read the settings defaults out of settings.hpp")
     # Same order the module writes, so a diff between the shipped file and a written one
@@ -54,7 +56,7 @@ def default_config(root: Path) -> str:
         "brightOverworld", "brightNether", "brightEnd", "brightCustom", "brightUnknown",
         "adaptive", "nightStrength", "fadeSeconds",
         "dimOverworld", "dimNether", "dimEnd", "dimCustom", "dimUnknown",
-        "logToLogcat", "logToFile",
+        "logToLogcat", "logToFile", "logLevel", "forceDimension", "forceClock",
     )}
     ordered = {"schema": 1, **ordered}
     # Minified to match what the mod writes on save, so the file does not change shape

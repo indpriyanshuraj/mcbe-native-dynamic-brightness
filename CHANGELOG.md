@@ -11,6 +11,31 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.8] - 2026-12-22
+
+### Added
+
+- **Log Level** in Developer options: 0 off, 1 errors, 2 errors and warnings, 3 adds the
+  startup summary, 4 adds per-tick detail. It filters both sinks, so the file can be quiet
+  without turning logging off.
+- **Force Dimension**: auto, Overworld, Nether, End, Custom or Unknown. The value is
+  substituted before brightness is chosen, so per-dimension settings can be checked without
+  walking through a portal.
+- **Force Clock**: auto, day, night or no clock, so the fade can be watched without waiting
+  for sunset.
+- **Reset Adaptive** on the adaptive page and **Reset Developer Options** in the developer
+  page, alongside the existing Reset Brightness and Reset All.
+
+### Changed
+
+- The legacy config entries are gone. A module needs only one of four things for the
+  launcher to give it a page, and `config_schema_revision > 0` is one of them - so the V2
+  schema alone should be enough. This build proves it or disproves it, and the log says
+  which: `settings schema accepted: yes|no`.
+- After every schema push the module state is re-asserted from the host. A new revision
+  makes the launcher rebuild the page, and a rebuilt page takes its switch from what was
+  registered - which is how moving a slider could flip the toggle.
+
 ## [0.1.1-rc.7] - 2026-12-22
 
 ### Changed
@@ -397,7 +422,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.7...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.8...develop
+[0.1.1-rc.8]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.8
 [0.1.1-rc.7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.7
 [0.1.1-rc.6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.6
 [0.1.1-rc.5]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.5

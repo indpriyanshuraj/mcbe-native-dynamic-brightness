@@ -59,6 +59,9 @@ void pushSchemaIfDue(bool force) {
 // logcat is unreachable from a launcher: its log viewer runs `logcat --pid <launcher pid>`,
 // and the mod lives in the game's process. So every line also goes to a file next to the
 // config, which a user can open without a computer.
+// Verbosity gate. 0 off, 1 error, 2 warn, 3 info, 4 debug.
+bool logAllowed(int level) { return g_settings.logLevel >= level; }
+
 void logToFile(const char* level, const std::string& text) {
     if (!g_settings.logToFile) return;
     if (g_configPath.empty()) return;
@@ -72,16 +75,19 @@ void logToFile(const char* level, const std::string& text) {
 }
 
 void logInfo(const std::string& text) {
+    if (!logAllowed(3)) return;
     if (g_logger && g_settings.logToLogcat) g_logger->info("{}", text);
     logToFile("I", text);
 }
 
 void logWarn(const std::string& text) {
+    if (!logAllowed(2)) return;
     if (g_logger && g_settings.logToLogcat) g_logger->warn("{}", text);
     logToFile("W", text);
 }
 
 void logError(const std::string& text) {
+    if (!logAllowed(1)) return;
     if (g_logger && g_settings.logToLogcat) g_logger->error("{}", text);
     logToFile("E", text);
 }
@@ -154,8 +160,32 @@ void applySettings() {
 }
 
 // Called from the tick thread, 20 times a second.
+// Applies the debug overrides before anything reads the values, so a forced dimension or
+// clock travels through exactly the same code as the real one.
+void applyForces(int& dimensionId, int& dayTicks, bool& clockAvailable) {
+    const auto& dimension = g_settings.forceDimension;
+    if (dimension == "overworld") dimensionId = 0;
+    else if (dimension == "nether") dimensionId = 1;
+    else if (dimension == "end") dimensionId = 2;
+    else if (dimension == "custom") dimensionId = 3;
+    else if (dimension == "unknown") dimensionId = -1;
+
+    const auto& clock = g_settings.forceClock;
+    if (clock == "day") {
+        dayTicks = 6000;
+        clockAvailable = true;
+    } else if (clock == "night") {
+        dayTicks = 18000;
+        clockAvailable = true;
+    } else if (clock == "unavailable") {
+        dayTicks = -1;
+        clockAvailable = false;
+    }
+}
+
 void onTick(int dimensionId, int dayTicks, bool clockAvailable) {
     pushSchemaIfDue(false);
+    applyForces(dimensionId, dayTicks, clockAvailable);
     g_lastDimension = dimensionId;
     g_lastDayTicks = dayTicks;
     g_lastClock = clockAvailable;
@@ -194,6 +224,11 @@ void onKeybind(bool isDown) {
 float settingsNumber(const char* key) {
     if (key == nullptr) return 0.0f;
     return dynbright::config::numberFor(g_settings, key);
+}
+
+std::string settingsText(const char* key) {
+    if (key == nullptr) return {};
+    return dynbright::config::textFor(g_settings, key);
 }
 
 bool settingsFlag(const char* key) {
@@ -246,7 +281,8 @@ void setConfigValue(const char* key, const char* value) {
             return;
         }
 
-        if (name == "resetBrightness" || name == "resetAll") {
+        if (name == "resetBrightness" || name == "resetAdaptive" ||
+            name == "resetDeveloper" || name == "resetAll") {
             // Both the legacy entry and the schema node dispatch the click, so one tap
             // arrives twice. Ignore the repeat rather than resetting and re-saving.
             const auto now = std::chrono::steady_clock::now();
@@ -257,6 +293,8 @@ void setConfigValue(const char* key, const char* value) {
             g_lastResetAt = now;
 
             if (name == "resetAll") dynbright::config::resetAll(g_settings);
+            else if (name == "resetAdaptive") dynbright::config::resetAdaptive(g_settings);
+            else if (name == "resetDeveloper") dynbright::config::resetDeveloper(g_settings);
             else dynbright::config::resetBrightness(g_settings);
 
             dynbright::config::save(g_configPath, g_settings);

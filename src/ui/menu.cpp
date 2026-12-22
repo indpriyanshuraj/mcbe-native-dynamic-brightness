@@ -76,6 +76,8 @@ std::string integer(const char* key) {
     return buffer;
 }
 
+std::string text(const char* key) { return dynbright::host::settingsText(key); }
+
 std::string flag(const char* key) {
     return dynbright::host::settingsFlag(key) ? "true" : "false";
 }
@@ -90,6 +92,11 @@ void onSettingsChanged() {
     // pushes a value, but setConfigSchemaJson accepts revisions.
     g_pendingSchema = schemaJson();
     pl::modmenu::setConfigSchemaJson(kSettingsId, g_pendingSchema);
+    // A new revision makes the launcher rebuild the page, and a rebuilt page takes its
+    // switch from what was registered - so re-assert the host's state or moving a slider
+    // can flip the toggle back.
+    pl::modmenu::setModuleEnabled(kSettingsId, dynbright::host::isEnabled());
+    pl::modmenu::setModuleEnabled(kToggleId, dynbright::host::isEnabled());
 }
 
 std::string schemaJson() {
@@ -193,6 +200,13 @@ std::string schemaJson() {
     fade.visibleWhen = {{"adaptive", ConfigConditionOpV2::Truthy, {}}};
     schema.node(std::move(fade));
 
+    auto resetAdaptive = node("resetAdaptive", "Reset Adaptive", "adaptive",
+                              ConfigControlTypeV2::Button);
+    resetAdaptive.description = "Turns adaptive off and restores the night value, the fade "
+                                "and the dimension chips. Your brightness values are kept.";
+    resetAdaptive.actionValue = "true";
+    schema.node(std::move(resetAdaptive));
+
     auto dims = node("dimensions", "Dimensions", "adaptive",
                      ConfigControlTypeV2::ToggleGroup);
     dims.key.clear();
@@ -209,6 +223,40 @@ std::string schemaJson() {
         {"unknown", "Unknown", {}, "dimUnknown"},
     };
     schema.node(std::move(dims));
+
+    auto level = node("logLevel", "Log Level", "developer", ConfigControlTypeV2::SliderInt);
+    level.minValue = "0";
+    level.maxValue = "4";
+    level.step = "1";
+    setCurrent(level, integer("logLevel"));
+    level.description = "0 off, 1 errors only, 2 errors and warnings, 3 adds the startup "
+                        "summary, 4 adds per-tick detail. 2 is the default: quiet, but it "
+                        "still says what went wrong.";
+    schema.node(std::move(level));
+
+    auto forceDimension = node("forceDimension", "Force Dimension", "developer",
+                               ConfigControlTypeV2::Choice);
+    forceDimension.choiceStyle = ConfigChoiceStyleV2::Segmented;
+    setCurrent(forceDimension, text("forceDimension"));
+    forceDimension.description = "Pretend to be in a given dimension. Auto uses what the game "
+                                 "reports. Lets the per-dimension values be checked without "
+                                 "walking through a portal.";
+    forceDimension.options = {{"auto", "Auto", {}, {}}, {"overworld", "Overworld", {}, {}},
+                              {"nether", "Nether", {}, {}}, {"end", "End", {}, {}},
+                              {"custom", "Custom", {}, {}}, {"unknown", "Unknown", {}, {}}};
+    schema.node(std::move(forceDimension));
+
+    auto forceClock = node("forceClock", "Force Clock", "developer",
+                           ConfigControlTypeV2::Choice);
+    forceClock.choiceStyle = ConfigChoiceStyleV2::Segmented;
+    setCurrent(forceClock, text("forceClock"));
+    forceClock.description = "Pretend it is a given time of day, or that the clock cannot be "
+                             "read. Auto uses the game's clock. Lets the fade be checked "
+                             "without waiting for sunset.";
+    forceClock.options = {{"auto", "Auto", {}, {}}, {"day", "Day", {}, {}},
+                          {"night", "Night", {}, {}},
+                          {"unavailable", "No clock", {}, {}}};
+    schema.node(std::move(forceClock));
 
     auto logcat = node("logToLogcat", "Log to logcat", "developer", ConfigControlTypeV2::Toggle);
     setCurrent(logcat, flag("logToLogcat"));
@@ -234,6 +282,13 @@ std::string schemaJson() {
                              "a log has grown and you want a clean run to compare against.";
     deleteLogs.actionValue = "true";
     schema.node(std::move(deleteLogs));
+
+    auto resetDeveloper = node("resetDeveloper", "Reset Developer Options", "developer",
+                               ConfigControlTypeV2::Button);
+    resetDeveloper.description = "Puts the log level, both sinks and the debug overrides back "
+                                 "to their defaults, leaving your brightness alone.";
+    resetDeveloper.actionValue = "true";
+    schema.node(std::move(resetDeveloper));
 
     auto resetAll = node("resetAll", "Reset All Settings", "developer",
                          ConfigControlTypeV2::Button);
@@ -299,37 +354,6 @@ void attach(pl::mod::ModContext& context) {
             const std::string v(value);
             dynbright::host::setConfigValue(k.c_str(), v.c_str());
         });
-
-    // Legacy entries as well as the schema below. The launcher renders a module page from
-    // these, and a module with none is a module that never appears - which is exactly what
-    // the schema-only version did. BedrockTools has always registered both.
-    {
-        using CT = pl::modmenu::ConfigType;
-        const auto slider = [&](const char* key, const char* title) {
-            settings.config(key, title, CT::SliderFloat, number(key), "0", "15");
-        };
-        slider("brightOverworld", "Overworld");
-        slider("brightNether", "Nether");
-        slider("brightEnd", "The End");
-        slider("brightCustom", "Custom");
-        slider("brightUnknown", "Unknown");
-        settings.config("adaptive", "Adaptive Brightness", CT::Toggle, flag("adaptive"));
-        settings.config("nightStrength", "Night Brightness", CT::SliderFloat,
-                        number("nightStrength"), "0", "15", "adaptive");
-        settings.config("fadeSeconds", "Fade Duration", CT::SliderInt,
-                        integer("fadeSeconds"), "0", "50", "adaptive");
-        settings.config("dimOverworld", "Overworld clock", CT::Toggle, flag("dimOverworld"), {}, {}, "adaptive");
-        settings.config("dimNether", "Nether clock", CT::Toggle, flag("dimNether"), {}, {}, "adaptive");
-        settings.config("dimEnd", "End clock", CT::Toggle, flag("dimEnd"), {}, {}, "adaptive");
-        settings.config("dimCustom", "Custom clock", CT::Toggle, flag("dimCustom"), {}, {}, "adaptive");
-        settings.config("dimUnknown", "Unknown clock", CT::Toggle, flag("dimUnknown"), {}, {}, "adaptive");
-        settings.config("logToLogcat", "Log to logcat", CT::Toggle, flag("logToLogcat"));
-        settings.config("logToFile", "Log to file", CT::Toggle, flag("logToFile"));
-        settings.config("keybind", "Toggle Keybind", CT::Keybind);
-        settings.config("resetBrightness", "Reset Brightness", CT::Button, "true");
-        settings.config("resetAll", "Reset All Settings", CT::Button, "true");
-        settings.config("deleteLogs", "Delete Logs", CT::Button, "true");
-    }
 
     if (!settings.registerModule()) {
         context.logger().error("settings module registration failed");
