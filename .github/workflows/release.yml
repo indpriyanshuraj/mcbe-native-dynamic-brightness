@@ -49,7 +49,7 @@ jobs:
         run: |
           python3 scripts/package_mcmod.py \
             --so build/mcmod/libDynamicBrightness.so \
-            --icon assets/icon.png \
+            --icon assets/icon-128.png \
             --out build/package --no-colour
           cp build/android/arm64-v8a/release/libDynamicBrightness.so build/package/
           ls -la build/package/
