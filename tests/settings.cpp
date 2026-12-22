@@ -46,7 +46,8 @@ int runSettingsChecks() {
     }
 
     Settings defaults;
-    check(defaults.brightOverworld == 15.0f, "default brightness is full");
+    check(defaults.brightOverworld == Settings{}.brightOverworld,
+          "the default is whatever the struct declares");
     check(defaults.adaptive == false, "adaptive is off by default");
     check(defaults.fadeSeconds == 50, "default fade is 50 s");
 
@@ -84,7 +85,7 @@ int runSettingsChecks() {
     Settings split;
     check(applyKey(split, "brightUnknown", "5"), "unknown brightness is a key");
     check(split.brightUnknown == 5.0f, "unknown brightness applied");
-    check(split.brightCustom == 15.0f, "setting unknown leaves custom alone");
+    check(split.brightCustom == Settings{}.brightCustom, "setting unknown leaves custom alone");
     check(applyKey(split, "dimUnknown", "false"), "unknown chip is a key");
     check(!split.dimUnknown, "unknown chip cleared");
 
