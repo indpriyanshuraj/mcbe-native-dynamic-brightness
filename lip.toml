@@ -1,6 +1,6 @@
 format = 4
 id = "github.com/indpriyanshuraj/mcbe-native-dynamic-brightness"
-version = "0.1.1-rc.8"
+version = "0.1.1-rc.9"
 
 [info]
 name = "Dynamic Brightness"

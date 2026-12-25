@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "dynbright/logging.hpp"
 #include "dynbright/settings.hpp"
 
 namespace {
@@ -60,6 +61,54 @@ int runSettingsChecks() {
         Settings typo;
         check(applyKey(typo, "forceDimension", "overworldd"), "an unknown choice is accepted");
         check(typo.forceDimension == "auto", "an unknown choice falls back to auto");
+    }
+
+    // Logging rules, as pure functions: a rotation that needs two megabytes to happen is
+    // not something a test can write its way to.
+    {
+        using namespace dynbright::logging;
+        check(allowed(LevelWarn, LevelError), "an error passes a warn threshold");
+        check(allowed(LevelWarn, LevelWarn), "the threshold is inclusive");
+        check(!allowed(LevelWarn, LevelInfo), "info is hidden at a warn threshold");
+        check(!allowed(LevelOff, LevelError), "off hides errors too");
+        check(allowed(LevelDebug, LevelDebug), "debug is the top level");
+        check(levelName(LevelError) == "E" && levelName(LevelInfo) == "I",
+              "levels have single-letter names");
+
+        check(!shouldRotate(0, 100), "an empty file never rotates");
+        check(!shouldRotate(100, 100, 1000), "a line that fits does not rotate");
+        check(shouldRotate(950, 100, 1000), "a line that would overflow rotates");
+        check(!shouldRotate(RotateBytes, 0), "a zero-length line never triggers a rotation");
+        check(shouldRotate(RotateBytes, 1), "a full file rotates on the next byte");
+    }
+
+    // The section resets must not reach outside their section.
+    {
+        Settings touched;
+        touched.brightOverworld = 4.0f;
+        touched.adaptive = true;
+        touched.logLevel = 4;
+        touched.forceDimension = "nether";
+
+        Settings brightnessOnly = touched;
+        resetBrightness(brightnessOnly);
+        check(brightnessOnly.brightOverworld == Settings{}.brightOverworld,
+              "resetBrightness restores the brightness");
+        check(brightnessOnly.adaptive, "resetBrightness leaves adaptive alone");
+        check(brightnessOnly.logLevel == 4, "resetBrightness leaves the log level alone");
+
+        Settings adaptiveOnly = touched;
+        resetAdaptive(adaptiveOnly);
+        check(!adaptiveOnly.adaptive, "resetAdaptive turns adaptive off");
+        check(adaptiveOnly.brightOverworld == 4.0f, "resetAdaptive keeps the brightness");
+        check(adaptiveOnly.logLevel == 4, "resetAdaptive leaves the log level alone");
+
+        Settings developerOnly = touched;
+        resetDeveloper(developerOnly);
+        check(developerOnly.logLevel == Settings{}.logLevel, "resetDeveloper restores the level");
+        check(developerOnly.forceDimension == "auto", "resetDeveloper clears the overrides");
+        check(developerOnly.adaptive, "resetDeveloper leaves adaptive alone");
+        check(developerOnly.brightOverworld == 4.0f, "resetDeveloper keeps the brightness");
     }
 
     Settings defaults;

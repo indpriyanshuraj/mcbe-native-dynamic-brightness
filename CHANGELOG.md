@@ -11,6 +11,21 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.9] - 2026-12-25
+
+### Changed
+
+- Logs live in a `logs/` folder beside the config, and the file rotates at 2 MB instead of
+  being deleted. Truncating threw away the run before the failure, which is usually the one
+  worth keeping. The last five rotated files stay; older ones are removed.
+- "Delete Logs" clears the folder and the old file an earlier build left beside the config.
+
+### Added
+
+- The logging rules are a header, so they can be tested: the level gate, the level names and
+  the rotation decision are pure functions, and the tests cover them along with the three
+  section resets.
+
 ## [0.1.1-rc.8] - 2026-12-22
 
 ### Added
@@ -422,7 +437,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.8...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.9...develop
+[0.1.1-rc.9]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.9
 [0.1.1-rc.8]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.8
 [0.1.1-rc.7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.7
 [0.1.1-rc.6]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.6

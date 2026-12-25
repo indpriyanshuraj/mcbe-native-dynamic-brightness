@@ -14,6 +14,7 @@
 #include <string_view>
 
 #include "bridge.hpp"
+#include "dynbright/logging.hpp"
 #include "dynbright/settings.hpp"
 #include "version_gen.hpp"
 
@@ -60,18 +61,56 @@ void pushSchemaIfDue(bool force) {
 // and the mod lives in the game's process. So every line also goes to a file next to the
 // config, which a user can open without a computer.
 // Verbosity gate. 0 off, 1 error, 2 warn, 3 info, 4 debug.
-bool logAllowed(int level) { return g_settings.logLevel >= level; }
+bool logAllowed(int level) {
+    return dynbright::logging::allowed(g_settings.logLevel, level);
+}
+
+// logs/ beside the config, one file that rotates at two megabytes. Rotating rather than
+// truncating keeps the run before the failure, which is usually the one that matters.
+void rotateLogs(const std::filesystem::path& folder) {
+    std::error_code ignored;
+    const auto current = folder / "DynamicBrightness.log";
+    const auto stamp = std::chrono::system_clock::now();
+    const auto ticks = std::chrono::duration_cast<std::chrono::seconds>(
+                           stamp.time_since_epoch()).count();
+    std::filesystem::rename(current, folder / ("DynamicBrightness-" + std::to_string(ticks) + ".log"),
+                            ignored);
+
+    // Keep the newest few, so a long session cannot fill the folder.
+    std::vector<std::filesystem::directory_entry> rotated;
+    for (const auto& entry : std::filesystem::directory_iterator(folder, ignored)) {
+        const auto name = entry.path().filename().string();
+        if (name.rfind("DynamicBrightness-", 0) == 0 && entry.path().extension() == ".log") {
+            rotated.push_back(entry);
+        }
+    }
+    std::sort(rotated.begin(), rotated.end(), [](const auto& left, const auto& right) {
+        return left.path().filename().string() > right.path().filename().string();
+    });
+    for (std::size_t index = static_cast<std::size_t>(dynbright::logging::KeepFiles);
+         index < rotated.size(); ++index) {
+        std::filesystem::remove(rotated[index].path(), ignored);
+    }
+}
 
 void logToFile(const char* level, const std::string& text) {
     if (!g_settings.logToFile) return;
     if (g_configPath.empty()) return;
+
     std::error_code ignored;
-    const auto path = g_configPath.parent_path() / "DynamicBrightness.log";
+    const auto folder = g_configPath.parent_path() / "logs";
+    std::filesystem::create_directories(folder, ignored);
+    const auto path = folder / "DynamicBrightness.log";
+
+    const std::string line = std::string("[") + level + "] " + text + "\n";
     const auto size = std::filesystem::file_size(path, ignored);
-    if (!ignored && size > 256 * 1024) std::filesystem::remove(path, ignored);
+    if (!ignored && dynbright::logging::shouldRotate(size, line.size())) {
+        rotateLogs(folder);
+    }
+
     std::ofstream out(path, std::ios::app);
     if (!out) return;
-    out << '[' << level << "] " << text << '\n';
+    out << line;
 }
 
 void logInfo(const std::string& text) {
@@ -267,13 +306,18 @@ void setConfigValue(const char* key, const char* value) {
         if (name == "deleteLogs") {
             std::size_t removed = 0;
             std::error_code ignored;
-            for (const auto& entry : std::filesystem::directory_iterator(
-                     g_configPath.parent_path(), ignored)) {
-                const auto filename = entry.path().filename().string();
-                if (filename.rfind("DynamicBrightness", 0) == 0 &&
-                    entry.path().extension() == ".log") {
-                    std::filesystem::remove(entry.path(), ignored);
-                    if (!ignored) ++removed;
+            // Both places a log can be: the folder this build writes, and the file an
+            // older build left beside the config.
+            for (const auto& folder : {g_configPath.parent_path() / "logs",
+                                       g_configPath.parent_path()}) {
+                for (const auto& entry :
+                     std::filesystem::directory_iterator(folder, ignored)) {
+                    const auto filename = entry.path().filename().string();
+                    if (filename.rfind("DynamicBrightness", 0) == 0 &&
+                        entry.path().extension() == ".log") {
+                        std::filesystem::remove(entry.path(), ignored);
+                        if (!ignored) ++removed;
+                    }
                 }
             }
             // Written after the delete, so the file records that the delete happened.
