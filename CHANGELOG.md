@@ -11,6 +11,27 @@ change: `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`.
 
 ## [Unreleased]
 
+## [0.1.1-rc.10] - 2026-12-26
+
+### Added
+
+- `sitemap.xml` and `llms.txt` on the site. The sitemap lists the six pages; `llms.txt`
+  is a short plain-text index for a model reading the site, with the supported builds and
+  the 0-to-15 scale in it.
+- `AI_POLICY.md`: disclosure is required, and the trailer is the disclosure.
+  `Assisted-by:` for any tool-assisted change, `Co-authored-by:` as well when the tool has
+  a GitHub account, because that is where GitHub shows it. Linked from the README, from
+  AGENTS.md and from CONTRIBUTING.md.
+- AGENTS.md now says the same thing in its own words, and CONTRIBUTING.md lists the
+  trailer next to the sign-off rule.
+
+### Changed
+
+- SECURITY.md says plainly that AI is allowed to help find a problem and not to be the
+  reason a report is sent. Invented advisories, scanner output with no path through this
+  code, speculative severity and mass-submitted forms are rejected without a reply, and the
+  policy notes there is no bug bounty to claim.
+
 ## [0.1.1-rc.9] - 2026-12-25
 
 ### Changed
@@ -437,7 +458,8 @@ Released as a prerelease, which carries no support commitment: see `SUPPORT.md`.
 - Release pipeline: tag, version check against `lip.toml`, both artifacts, notes from this
   changelog.
 
-[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.9...develop
+[Unreleased]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/compare/v0.1.1-rc.10...develop
+[0.1.1-rc.10]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.10
 [0.1.1-rc.9]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.9
 [0.1.1-rc.8]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.8
 [0.1.1-rc.7]: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/releases/tag/v0.1.1-rc.7

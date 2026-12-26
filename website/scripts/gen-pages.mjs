@@ -105,7 +105,73 @@ async function showcase() {
   }));
 }
 
+// The site's own address, used by the sitemap and the llm index.
+const SITE = "https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/";
+
+// Which pages exist, in the order a reader would meet them.
+function sitePages() {
+  const seen = new Map();
+  for (const [slug, label] of NAV) seen.set(slug, label);
+  for (const page of EXTRA) if (!seen.has(page.slug)) seen.set(page.slug, page.title);
+  return [...seen].map(([slug, label]) => ({ slug, label }));
+}
+
+// sitemap.xml: what a crawler should read. 404 is left out - it is not a page anyone
+// should land on from a search.
+async function writeSitemap(outDir) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = sitePages()
+    .map((page) => {
+      const loc = page.slug === "index" ? SITE : `${SITE}${page.slug}.html`;
+      return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`;
+    })
+    .join("\n");
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  await writeFile(join(outDir, "public", "sitemap.xml"), xml);
+}
+
+// llms.txt: a short index for a model reading the site. Plain text, one line per page,
+// because anything more elaborate is harder to use than it is to write.
+async function writeLlmsTxt(outDir) {
+  const lines = [
+    "# Dynamic Brightness",
+    "",
+    "> A native Android mod for Minecraft Bedrock that sets a light level per dimension,",
+    "> from 0 (black) to 15 (fully lit), with an optional mode that follows the in-game",
+    "> clock. It patches one function in the game and restores it when disabled.",
+    "",
+    "Source: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness",
+    "Catalogue: https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/",
+    "",
+    "## Pages",
+    "",
+    ...sitePages().map((page) => {
+      const url = page.slug === "index" ? SITE : `${SITE}${page.slug}.html`;
+      return `- [${page.label}](${url})`;
+    }),
+    "",
+    "## Notes",
+    "",
+    "- Supported game builds: 1.26.40 through 1.26.71, Android arm64 only.",
+    "- 15 is fully lit; 0 is black. The mod replaces the game's light, so turning it off is",
+    "  how the game's own shading returns.",
+    "- Settings live in config.json in the mod folder and are edited from the launcher's",
+    "  mod menu when it has one.",
+    "",
+  ];
+  await writeFile(join(outDir, "public", "llms.txt"), lines.join("\n"));
+}
+
 async function main() {
+  // vite build empties dist/, so the two files that are not pages have to be written
+  // after it. `--static-only` does just that pass.
+  if (process.argv.includes("--static-only")) {
+    await writeSitemap(outDir);
+    await writeLlmsTxt(outDir);
+    console.log("wrote sitemap.xml and llms.txt");
+    return;
+  }
+
   await mkdir(outDir, { recursive: true });
 
   const files = (await readdir(docsDir)).filter((f) => f.endsWith(".md"));
@@ -162,6 +228,9 @@ async function main() {
     .replace(/<!-- showcase:start -->[\s\S]*?<!-- showcase:end -->/,
              `<!-- showcase:start -->\n        ${gallery}\n        <!-- showcase:end -->`);
   await writeFile(join(outDir, "index.html"), filled);
+
+  await writeSitemap(outDir);
+  await writeLlmsTxt(outDir);
 
   console.log(`generated ${files.length - 1 + EXTRA.length} page(s), ${shots.length} screenshot(s)`);
 }

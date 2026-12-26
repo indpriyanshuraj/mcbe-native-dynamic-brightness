@@ -108,6 +108,8 @@ Questions belong in
 | | |
 | --- | --- |
 | Contributing | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| AI policy | [AI_POLICY.md](AI_POLICY.md) |
+| Agent rules | [AGENTS.md](AGENTS.md) |
 | Code of Conduct | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) |
 | Security policy | [SECURITY.md](SECURITY.md) |
 | Accessibility | [ACCESSIBILITY.md](ACCESSIBILITY.md) |

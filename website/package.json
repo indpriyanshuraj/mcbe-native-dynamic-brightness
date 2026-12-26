@@ -4,12 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/gen-pages.mjs && vite",
-    "build": "node scripts/gen-pages.mjs && vite build",
+    "dev": "node scripts/gen-pages.mjs && node scripts/gen-pages.mjs --static-only && vite",
+    "build": "node scripts/gen-pages.mjs && vite build && node scripts/gen-pages.mjs --static-only",
     "preview": "vite preview"
   },
   "devDependencies": {
     "marked": "^12.0.2",
-    "vite": "^6.4.6"
+    "vite": "^5.4.0"
   }
 }

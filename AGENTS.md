@@ -5,6 +5,20 @@ release scripts, and anyone driving changes through an API rather than an editor
 Read it before touching the repository, together with
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Say what you are
+
+Every commit an agent or bot writes carries trailers naming it, as
+[AI_POLICY.md](AI_POLICY.md) sets out:
+
+```
+Assisted-by: <tool name> <account or address>
+Co-authored-by: <tool name> <account noreply address>
+```
+
+`Assisted-by` is required for any tool-assisted change. `Co-authored-by` is required as
+well when the tool has a GitHub account of its own, because that is where GitHub shows the
+attribution. A change with neither is treated as the work of whoever signed it.
+
 ## What you may change without asking
 
 - Bug fixes inside an existing layer, with a test or a stated reason why none applies.

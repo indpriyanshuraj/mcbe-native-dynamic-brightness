@@ -24,6 +24,9 @@ are tagged from there.
 - Sign off every commit with `git commit -s`. Contributions without a
   `Signed-off-by` trailer are not merged.
 - Sign your commits. Verified signatures are required on `main`.
+- If a tool helped write the change, add `Assisted-by: <tool name>` as a trailer, and
+  `Co-authored-by:` for it as well when the tool has a GitHub account. See
+  [AI_POLICY.md](AI_POLICY.md).
 - Describe the change in the body: what was wrong, what you changed, and what
   you tested. Reviews are easier when the reasoning travels with the diff.
 
