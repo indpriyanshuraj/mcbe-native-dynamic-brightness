@@ -17,7 +17,20 @@ Co-authored-by: <tool name> <account noreply address>
 
 `Assisted-by` takes a name only - no address. `Co-authored-by` carries an address because
 git requires one, and it is required as well when the tool has a GitHub account of its own,
-because that is where GitHub shows the attribution. A change with neither is treated as the work of whoever signed it.
+because that is where GitHub shows the attribution. A change with neither is treated as the
+work of whoever signed it.
+
+## Where work goes
+
+Never commit to `main`. `main` only ever receives a merge from `develop`, and that merge
+is the release. An agent opens a pull request into `develop`, or pushes to a `feat/...` or
+`fix/...` branch cut from it; either way the change reaches `main` only later, through
+`develop`.
+
+`develop` does not need to be kept in step with `main` and does not need a tidy history -
+squash is fine. What must hold is that `main` never gets ahead of `develop`. A commit that
+is on `main` and not on `develop` is a mistake, and a conflict on `main` is what a direct
+commit causes.
 
 ## What you may change without asking
 
@@ -75,6 +88,18 @@ build. For each mod repository:
 Never sync automatically on a schedule. A pattern that still works can be broken
 by a mechanical update, and a change that depends on upstream refactors will not
 apply here.
+
+## The documentation site
+
+`website/` builds into `docs/`, which is what Pages serves. Two files there are not pages
+and are written by `website/scripts/gen-pages.mjs`:
+
+- `sitemap.xml` - the six pages with `lastmod`, referenced from `robots.txt`.
+- `llms.txt` - a short plain-text index for a model reading the site.
+
+Both are written after `vite build`, because vite empties `dist/`; the build script runs
+the generator twice for that reason. Do not edit either by hand - change the generator.
+`robots.txt` lives in `website/public/` and allows everything.
 
 ## Before you finish
 

@@ -1,0 +1,11 @@
+# Dynamic Brightness documentation.
+#
+# Everything here is public and meant to be indexed: no login, no paywall, no
+# crawling rules to respect beyond being reasonable.
+User-agent: *
+Allow: /
+
+Sitemap: https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/sitemap.xml
+
+# A shorter index for a model or an agent reading the site:
+# https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/llms.txt

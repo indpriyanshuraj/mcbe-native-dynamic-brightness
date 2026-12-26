@@ -16,6 +16,23 @@ between the two.
 Open pull requests against `develop`. Releases merge `develop` into `main` and
 are tagged from there.
 
+**Nothing is committed to `main` directly** - not by a person, not by a bot, not by a
+release script. `main` only ever receives `develop`, as a merge. The order is:
+
+```
+feat/... or fix/...  ->  develop  ->  main
+```
+
+- Work on a topic branch, open a pull request into `develop`, and let it merge there.
+  Squash or a plain merge both are fine; `develop` is a landing place, not a history to
+  preserve.
+- `develop` does not need to be kept in step with `main`. It may sit ahead, or in the
+  middle of a change. What matters is that `main` never gets ahead of it: a change that is
+  on `main` and not on `develop` is a mistake.
+- Because nothing lands on `main` except a merge from `develop`, `main` cannot conflict.
+  If it ever does, a direct commit is what caused it.
+- A release is the merge of `develop` into `main` plus a tag.
+
 ## Commits
 
 - One topic per commit. If the subject line needs an "and", it is probably two
