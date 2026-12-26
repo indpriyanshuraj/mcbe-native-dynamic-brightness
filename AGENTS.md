@@ -11,13 +11,13 @@ Every commit an agent or bot writes carries trailers naming it, as
 [AI_POLICY.md](AI_POLICY.md) sets out:
 
 ```
-Assisted-by: <tool name> <account or address>
+Assisted-by: <tool name>
 Co-authored-by: <tool name> <account noreply address>
 ```
 
-`Assisted-by` is required for any tool-assisted change. `Co-authored-by` is required as
-well when the tool has a GitHub account of its own, because that is where GitHub shows the
-attribution. A change with neither is treated as the work of whoever signed it.
+`Assisted-by` takes a name only - no address. `Co-authored-by` carries an address because
+git requires one, and it is required as well when the tool has a GitHub account of its own,
+because that is where GitHub shows the attribution. A change with neither is treated as the work of whoever signed it.
 
 ## What you may change without asking
 

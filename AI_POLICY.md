@@ -11,15 +11,17 @@ change, and [CONTRIBUTING.md](CONTRIBUTING.md), which covers commits and pull re
 If a tool wrote any part of a change, say which tool in a trailer:
 
 ```
-Assisted-by: <tool name> <account or address>
+Assisted-by: <tool name>
 ```
 
-Use one trailer per tool that contributed. A commit written by hand needs none; a commit
+A name is enough: `Assisted-by: Some Agent`, not an address. Use one trailer per tool
+that contributed. A commit written by hand needs none; a commit
 written by a person with a model's help needs one; a commit written by an agent needs one
 naming the agent.
 
 For an AI assistant backed by a GitHub App account, also add that account as a co-author,
-so the contribution is attributed where GitHub shows it:
+so the contribution is attributed where GitHub shows it. Git requires an address on a
+`Co-authored-by:` line, so this one carries the account's noreply address:
 
 ```
 Co-authored-by: <tool name> <account noreply address>
