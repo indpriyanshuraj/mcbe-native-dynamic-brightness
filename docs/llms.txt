@@ -1,0 +1,25 @@
+# Dynamic Brightness
+
+> A native Android mod for Minecraft Bedrock that sets a light level per dimension,
+> from 0 (black) to 15 (fully lit), with an optional mode that follows the in-game
+> clock. It patches one function in the game and restores it when disabled.
+
+Source: https://github.com/indpriyanshuraj/mcbe-native-dynamic-brightness
+Catalogue: https://levimc.org/mods/github.com/indpriyanshuraj/mcbe-native-dynamic-brightness/
+
+## Pages
+
+- [Home](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/)
+- [Install](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/install.html)
+- [Settings](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/settings.html)
+- [Troubleshooting](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/troubleshooting.html)
+- [Changelog](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/changelog.html)
+- [Roadmap](https://indpriyanshuraj.github.io/mcbe-native-dynamic-brightness/roadmap.html)
+
+## Notes
+
+- Supported game builds: 1.26.40 through 1.26.71, Android arm64 only.
+- 15 is fully lit; 0 is black. The mod replaces the game's light, so turning it off is
+  how the game's own shading returns.
+- Settings live in config.json in the mod folder and are edited from the launcher's
+  mod menu when it has one.
